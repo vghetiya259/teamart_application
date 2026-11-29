@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'register_page.dart';
 import 'forgot_password_page.dart';
-//import 'home_page.dart';
-//import 'admin/admin_login_page.dart';
+import 'home_page.dart';
+import 'admin/admin_login_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -59,15 +59,15 @@ class _LoginPageState extends State<LoginPage> {
           ),
         );
 
-        // Navigator.pushReplacement(
-        // context,
-        //MaterialPageRoute(
-        // builder: (context) => HomePage(
-        //  userName: userDoc['full_name'] ?? 'Guest',
-        //  userEmail: userDoc['email'] ?? email,
-        // ),
-        //),
-        //);
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) => HomePage(
+              userName: userDoc['full_name'] ?? 'Guest',
+              userEmail: userDoc['email'] ?? email,
+            ),
+          ),
+        );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -193,12 +193,12 @@ class _LoginPageState extends State<LoginPage> {
 
                 TextButton(
                   onPressed: () {
-                    // Navigator.push(
-                    // context,
-                    // MaterialPageRoute(
-                    //   builder: (context) => const AdminLoginPage(),
-                    //),
-                    //);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AdminLoginPage(),
+                      ),
+                    );
                   },
                   child: const Text(
                     'Admin Login',
