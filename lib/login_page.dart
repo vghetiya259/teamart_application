@@ -48,6 +48,10 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
 
       if (querySnapshot.docs.isNotEmpty) {
+        // Document mathi data map ma lo
+        final Map<String, dynamic> userDoc =
+            querySnapshot.docs.first.data() as Map<String, dynamic>;
+
         // Login safal thay tyare HomePage par redirect karo
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -58,7 +62,14 @@ class _LoginPageState extends State<LoginPage> {
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const HomePage()),
+          MaterialPageRoute(
+            builder: (context) => HomePage(
+              userName:
+                  userDoc['full_name'] ??
+                  'Guest', // Firebase mathi user nu name
+              userEmail: userDoc['email'] ?? email,
+            ),
+          ),
         );
       } else {
         // Email athva Password khoto hoy tyare
@@ -137,7 +148,7 @@ class _LoginPageState extends State<LoginPage> {
 
                 const SizedBox(height: 20),
 
-                // Forgot Password Link (Fixed Error Here)
+                // Forgot Password Link
                 GestureDetector(
                   onTap: () {
                     Navigator.push(
