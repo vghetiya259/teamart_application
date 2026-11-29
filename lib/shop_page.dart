@@ -3,8 +3,16 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-class ShopPage extends StatelessWidget {
+class ShopPage extends StatefulWidget {
   const ShopPage({super.key});
+
+  @override
+  State<ShopPage> createState() => _ShopPageState();
+}
+
+class _ShopPageState extends State<ShopPage> {
+  // Product ID mujab quantity track karva mate
+  final Map<String, int> _itemQuantities = {};
 
   Uint8List? _decodeBase64(String? base64Str) {
     if (base64Str == null || base64Str.isEmpty) return null;
@@ -13,6 +21,23 @@ class ShopPage extends StatelessWidget {
     } catch (e) {
       return null;
     }
+  }
+
+  void _incrementQty(String docId, String title) {
+    setState(() {
+      _itemQuantities[docId] = (_itemQuantities[docId] ?? 0) + 1;
+    });
+  }
+
+  void _decrementQty(String docId) {
+    setState(() {
+      final current = _itemQuantities[docId] ?? 0;
+      if (current > 1) {
+        _itemQuantities[docId] = current - 1;
+      } else {
+        _itemQuantities.remove(docId);
+      }
+    });
   }
 
   @override
@@ -83,10 +108,11 @@ class ShopPage extends StatelessWidget {
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: 0.80,
+                  childAspectRatio: 0.92,
                 ),
                 itemBuilder: (context, index) {
-                  final data = docs[index].data() as Map<String, dynamic>;
+                  final doc = docs[index];
+                  final data = doc.data() as Map<String, dynamic>;
 
                   final String title =
                       data['name']?.toString() ?? 'Tea Product';
@@ -99,12 +125,16 @@ class ShopPage extends StatelessWidget {
                       ? rawPrice
                       : '₹ $rawPrice';
 
+                  final int qty = _itemQuantities[doc.id] ?? 0;
+
                   return _shopItem(
                     context,
+                    docId: doc.id,
                     title: title,
                     sub: sub,
                     price: formattedPrice,
                     imageBase64: imageBase64,
+                    quantity: qty,
                   );
                 },
               );
@@ -117,10 +147,12 @@ class ShopPage extends StatelessWidget {
 
   Widget _shopItem(
     BuildContext context, {
+    required String docId,
     required String title,
     required String sub,
     required String price,
     required String imageBase64,
+    required int quantity,
   }) {
     final Uint8List? imageBytes = _decodeBase64(imageBase64);
 
@@ -208,32 +240,81 @@ class ShopPage extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: 11,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF2E5A1C),
                   ),
                 ),
               ),
               const SizedBox(width: 4),
-              InkWell(
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('$title added to cart!'),
-                      duration: const Duration(seconds: 1),
-                      backgroundColor: const Color(0xFF4A2E2B),
+
+              // Quantity Stepper (- 1 +) or Single (+) Add Button
+              if (quantity == 0)
+                InkWell(
+                  onTap: () => _incrementQty(docId, title),
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF4A2E2B),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF4A2E2B),
-                    borderRadius: BorderRadius.circular(6),
+                    child: const Icon(Icons.add, size: 14, color: Colors.white),
                   ),
-                  child: const Icon(Icons.add, size: 14, color: Colors.white),
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3E2C3),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: const Color(0xFF4A2E2B),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InkWell(
+                        onTap: () => _decrementQty(docId),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 3),
+                          child: Icon(
+                            Icons.remove,
+                            size: 13,
+                            color: Color(0xFF4A2E2B),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          '$quantity',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF2B1B12),
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => _incrementQty(docId, title),
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 3),
+                          child: Icon(
+                            Icons.add,
+                            size: 13,
+                            color: Color(0xFF4A2E2B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ],
