@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AdminRegisterPage extends StatefulWidget {
   const AdminRegisterPage({super.key});
@@ -16,8 +17,9 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _pincodeController = TextEditingController();
 
-  // Password visibility state
+  // Password visibility & loading state
   bool _obscurePassword = true;
+  bool _isLoading = false;
 
   // Error message variables
   String? _fullNameError;
@@ -27,7 +29,7 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
   String? _addressError;
   String? _pincodeError;
 
-  void _validateAndSubmit() {
+  Future<void> _validateAndSubmit() async {
     setState(() {
       _fullNameError = null;
       _emailError = null;
@@ -35,69 +37,110 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
       _phoneError = null;
       _addressError = null;
       _pincodeError = null;
+    });
 
-      final fullName = _fullNameController.text.trim();
-      final email = _emailController.text.trim();
-      final password = _passwordController.text.trim();
-      final phone = _phoneController.text.trim();
-      final address = _addressController.text.trim();
-      final pincode = _pincodeController.text.trim();
+    final fullName = _fullNameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+    final phone = _phoneController.text.trim();
+    final address = _addressController.text.trim();
+    final pincode = _pincodeController.text.trim();
 
-      bool isValid = true;
+    bool isValid = true;
 
-      // Full Name Validation
-      if (fullName.isEmpty) {
-        _fullNameError = 'Full name is required';
-        isValid = false;
-      }
+    // Full Name Validation
+    if (fullName.isEmpty) {
+      _fullNameError = 'Full name is required';
+      isValid = false;
+    }
 
-      // Email Validation
-      if (email.isEmpty) {
-        _emailError = 'Email address is required';
-        isValid = false;
-      } else if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
-        _emailError = 'Please enter a valid email';
-        isValid = false;
-      }
+    // Email Validation
+    if (email.isEmpty) {
+      _emailError = 'Email address is required';
+      isValid = false;
+    } else if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      _emailError = 'Please enter a valid email';
+      isValid = false;
+    }
 
-      // Password Validation
-      if (password.isEmpty) {
-        _passwordError = 'Password is required';
-        isValid = false;
-      } else if (password.length < 6) {
-        _passwordError = 'Password must be at least 6 characters';
-        isValid = false;
-      }
+    // Password Validation
+    if (password.isEmpty) {
+      _passwordError = 'Password is required';
+      isValid = false;
+    } else if (password.length < 6) {
+      _passwordError = 'Password must be at least 6 characters';
+      isValid = false;
+    }
 
-      // Phone Number Validation
-      if (phone.isEmpty) {
-        _phoneError = 'Phone number is required';
-        isValid = false;
-      } else if (phone.length != 10) {
-        _phoneError = 'Please enter a valid 10-digit phone number';
-        isValid = false;
-      }
+    // Phone Number Validation
+    if (phone.isEmpty) {
+      _phoneError = 'Phone number is required';
+      isValid = false;
+    } else if (phone.length != 10) {
+      _phoneError = 'Please enter a valid 10-digit phone number';
+      isValid = false;
+    }
 
-      // Address Validation
-      if (address.isEmpty) {
-        _addressError = 'Address is required';
-        isValid = false;
-      }
+    // Address Validation
+    if (address.isEmpty) {
+      _addressError = 'Address is required';
+      isValid = false;
+    }
 
-      // Pincode Validation
-      if (pincode.isEmpty) {
-        _pincodeError = 'Pincode is required';
-        isValid = false;
-      } else if (pincode.length != 6) {
-        _pincodeError = 'Please enter a valid 6-digit pincode';
-        isValid = false;
-      }
+    // Pincode Validation
+    if (pincode.isEmpty) {
+      _pincodeError = 'Pincode is required';
+      isValid = false;
+    } else if (pincode.length != 6) {
+      _pincodeError = 'Please enter a valid 6-digit pincode';
+      isValid = false;
+    }
 
-      // Successful validation
-      if (isValid) {
+    if (!isValid) {
+      setState(() {});
+      return;
+    }
+
+    // Save data to Firebase Firestore 'admin_register' collection
+    setState(() => _isLoading = true);
+
+    try {
+      await FirebaseFirestore.instance.collection('admin_register').add({
+        'full_name': fullName,
+        'email': email,
+        'password': password,
+        'phone_number': phone,
+        'address': address,
+        'pincode': int.tryParse(pincode) ?? pincode,
+        'created_at': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Admin Registration successful! Data saved to Firebase.',
+          ),
+          backgroundColor: Color(0xFF2D5A27),
+        ),
+      );
+
+      if (Navigator.canPop(context)) {
         Navigator.pop(context);
       }
-    });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error saving data: $e'),
+          backgroundColor: const Color(0xFFE53935),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -236,8 +279,8 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
 
                 // Register Button
                 SizedBox(
-                  width: 130,
-                  height: 40,
+                  width: 150,
+                  height: 42,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF704D31),
@@ -246,15 +289,24 @@ class _AdminRegisterPageState extends State<AdminRegisterPage> {
                       ),
                       elevation: 0,
                     ),
-                    onPressed: _validateAndSubmit,
-                    child: const Text(
-                      'Register',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    onPressed: _isLoading ? null : _validateAndSubmit,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Register',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
               ],

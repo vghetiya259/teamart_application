@@ -17,7 +17,7 @@ class TeaMartAdminApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'TeaMart Admin',
-      home: const AdminLoginPage(), // Default page set to Admin Login
+      home: const AdminLoginPage(),
     );
   }
 }
