@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'reset_password_page.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
@@ -11,6 +12,7 @@ class ForgotPasswordPage extends StatefulWidget {
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -18,14 +20,57 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     super.dispose();
   }
 
-  void _handleRequestPassword() {
-    // આનાથી validation ચેક થશે
+  Future<void> _handleRequestPassword() async {
     if (_formKey.currentState!.validate()) {
-      // Validation સફળ થતાં Reset Password પેજ પર જશે
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const ResetPasswordPage()),
-      );
+      setState(() {
+        _isLoading = true;
+      });
+
+      try {
+        final String enteredEmail = _emailController.text.trim();
+
+        // Firebase 'Register' collection ma email verify karva mate
+        final QuerySnapshot querySnapshot = await FirebaseFirestore.instance
+            .collection('Register')
+            .where('email', isEqualTo: enteredEmail)
+            .get();
+
+        if (!mounted) return;
+
+        if (querySnapshot.docs.isNotEmpty) {
+          // Jo user registered hoy to teni Document ID lai ne ResetPasswordPage par moklavu
+          final String docId = querySnapshot.docs.first.id;
+
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ResetPasswordPage(documentId: docId),
+            ),
+          );
+        } else {
+          // Jo email database ma na male to error message batavvo
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('This email is not registered!'),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+        }
+      }
     }
   }
 
@@ -74,15 +119,24 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: _handleRequestPassword,
-                    child: const Text(
-                      'Request to Password',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    onPressed: _isLoading ? null : _handleRequestPassword,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Request to Password',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
 
@@ -116,7 +170,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         if (value == null || value.trim().isEmpty) {
           return 'Email is required';
         }
-        // Email Format Validation
         final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
         if (!emailRegex.hasMatch(value.trim())) {
           return 'Please enter a valid email address';
@@ -137,7 +190,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           vertical: 16,
           horizontal: 16,
         ),
-        // Normal Border
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -150,7 +202,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
-        // Error Border
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
@@ -159,7 +210,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
-        // Red Validation Text Style
         errorStyle: const TextStyle(
           color: Colors.redAccent,
           fontSize: 12,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'register_page.dart';
 import 'forgot_password_page.dart';
-import 'home_page.dart'; // HomePage mate import
+import 'home_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -137,6 +137,7 @@ class _LoginPageState extends State<LoginPage> {
 
                 const SizedBox(height: 20),
 
+                // Forgot Password Link (Fixed Error Here)
                 GestureDetector(
                   onTap: () {
                     Navigator.push(

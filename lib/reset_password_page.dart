@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'login_page.dart';
 
 class ResetPasswordPage extends StatefulWidget {
-  const ResetPasswordPage({super.key});
+  final String documentId; // Agal na page mathi user ni Document ID aavse
+
+  const ResetPasswordPage({super.key, required this.documentId});
 
   @override
   State<ResetPasswordPage> createState() => _ResetPasswordPageState();
@@ -15,41 +18,89 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+  bool _isUpdating = false;
 
   String? _passwordError;
   String? _confirmPasswordError;
 
-  void _validateAndSubmit() {
+  Future<void> _validateAndSubmit() async {
     setState(() {
       _passwordError = null;
       _confirmPasswordError = null;
+    });
 
-      final password = _passwordController.text.trim();
-      final confirmPassword = _confirmPasswordController.text.trim();
+    final password = _passwordController.text.trim();
+    final confirmPassword = _confirmPasswordController.text.trim();
 
-      bool isValid = true;
+    bool isValid = true;
 
-      if (password.isEmpty) {
+    if (password.isEmpty) {
+      setState(() {
         _passwordError = 'Password is required';
-        isValid = false;
-      }
+      });
+      isValid = false;
+    } else if (password.length < 6) {
+      setState(() {
+        _passwordError = 'Password must be at least 6 characters';
+      });
+      isValid = false;
+    }
 
-      if (confirmPassword.isEmpty) {
+    if (confirmPassword.isEmpty) {
+      setState(() {
         _confirmPasswordError = 'Confirm password is required';
-        isValid = false;
-      } else if (password.isNotEmpty && password != confirmPassword) {
+      });
+      isValid = false;
+    } else if (password.isNotEmpty && password != confirmPassword) {
+      setState(() {
         _confirmPasswordError = 'Passwords do not match';
-        isValid = false;
-      }
+      });
+      isValid = false;
+    }
 
-      if (isValid) {
+    if (isValid) {
+      setState(() {
+        _isUpdating = true;
+      });
+
+      try {
+        // Firebase 'Register' table ma password update karva mate
+        await FirebaseFirestore.instance
+            .collection('Register')
+            .doc(widget.documentId)
+            .update({'password': password});
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Password updated successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        // Password update thaya pachi Login page par redirect thase
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(builder: (context) => const LoginPage()),
           (route) => false,
         );
+      } catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update password: ${e.toString()}'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      } finally {
+        if (mounted) {
+          setState(() {
+            _isUpdating = false;
+          });
+        }
       }
-    });
+    }
   }
 
   @override
@@ -86,7 +137,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               // Password Field
               _buildPasswordField(
                 controller: _passwordController,
-                hintText: 'Password',
+                hintText: 'New Password',
                 obscureText: _obscurePassword,
                 errorText: _passwordError,
                 onToggleVisibility: () {
@@ -138,15 +189,24 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  onPressed: _validateAndSubmit,
-                  child: const Text(
-                    'Confirm',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                  onPressed: _isUpdating ? null : _validateAndSubmit,
+                  child: _isUpdating
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text(
+                          'Confirm',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
             ],
