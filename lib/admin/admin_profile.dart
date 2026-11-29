@@ -23,6 +23,11 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
   bool _isSaving = false;
   bool _obscurePassword = true;
 
+  static const Color bgColor = Color(0xFFF2D6AB);
+  static const Color darkBrown = Color(0xFF332014);
+  static const Color headerBrown = Color(0xFF704D31);
+  static const Color fieldBg = Color(0xFFFAF6F0);
+
   @override
   void initState() {
     super.initState();
@@ -142,13 +147,10 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    const Color bgColor = Color(0xFFF2D6AB);
-    const Color darkBrown = Color(0xFF332014);
-    const Color headerBrown = Color(0xFF704D31);
-
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
+        centerTitle: true,
         title: const Text(
           'Admin Profile',
           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
@@ -159,151 +161,271 @@ class _AdminProfilePageState extends State<AdminProfilePage> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: darkBrown))
-          : SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                children: [
-                  const SizedBox(height: 8),
-                  CircleAvatar(
-                    radius: 38,
-                    backgroundColor: const Color(0xFFE2BE8D),
-                    child: Text(
-                      _nameController.text.isNotEmpty
-                          ? _nameController.text[0].toUpperCase()
-                          : 'A',
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: darkBrown,
-                      ),
-                    ),
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20.0,
+                    vertical: 22.0,
                   ),
-                  const SizedBox(height: 20),
-
-                  _buildInputField(
-                    controller: _nameController,
-                    label: 'Full Name',
-                    icon: Icons.person_outline,
-                  ),
-                  const SizedBox(height: 14),
-
-                  _buildInputField(
-                    controller: _emailController,
-                    label: 'Email Address',
-                    icon: Icons.email_outlined,
-                    keyboardType: TextInputType.emailAddress,
-                  ),
-                  const SizedBox(height: 14),
-
-                  _buildInputField(
-                    controller: _phoneController,
-                    label: 'Phone Number',
-                    icon: Icons.phone_outlined,
-                    keyboardType: TextInputType.phone,
-                  ),
-                  const SizedBox(height: 14),
-
-                  _buildInputField(
-                    controller: _addressController,
-                    label: 'Address',
-                    icon: Icons.home_outlined,
-                  ),
-                  const SizedBox(height: 14),
-
-                  _buildInputField(
-                    controller: _pincodeController,
-                    label: 'Pincode',
-                    icon: Icons.location_on_outlined,
-                    keyboardType: TextInputType.number,
-                  ),
-                  const SizedBox(height: 14),
-
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: _obscurePassword,
-                    decoration: InputDecoration(
-                      labelText: 'Password',
-                      filled: true,
-                      fillColor: Colors.white,
-                      prefixIcon: const Icon(
-                        Icons.lock_outline,
-                        color: headerBrown,
-                      ),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          color: Colors.grey,
+                  child: Column(
+                    children: [
+                      // Profile Avatar Header
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: headerBrown, width: 2),
                         ),
-                        onPressed: () {
-                          setState(() => _obscurePassword = !_obscurePassword);
-                        },
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 26),
-
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: headerBrown,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                        child: CircleAvatar(
+                          radius: 36,
+                          backgroundColor: const Color(0xFFE2BE8D),
+                          child: Text(
+                            _nameController.text.isNotEmpty
+                                ? _nameController.text[0].toUpperCase()
+                                : 'A',
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: darkBrown,
+                            ),
+                          ),
                         ),
                       ),
-                      onPressed: _isSaving ? null : _saveChanges,
-                      child: _isSaving
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2,
-                              ),
-                            )
-                          : const Text(
-                              'Save Changes',
+                      const SizedBox(height: 10),
+                      Text(
+                        _nameController.text.isNotEmpty
+                            ? _nameController.text
+                            : 'Admin',
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                          color: darkBrown,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Administrator Account',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: headerBrown,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // White Card Container for Form Fields
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.06),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildLabeledField(
+                              controller: _nameController,
+                              label: 'Full Name',
+                              hint: 'Enter full name',
+                              icon: Icons.person_outline,
+                            ),
+                            const SizedBox(height: 14),
+
+                            _buildLabeledField(
+                              controller: _emailController,
+                              label: 'Email Address',
+                              hint: 'Enter email address',
+                              icon: Icons.email_outlined,
+                              keyboardType: TextInputType.emailAddress,
+                            ),
+                            const SizedBox(height: 14),
+
+                            _buildLabeledField(
+                              controller: _phoneController,
+                              label: 'Phone Number',
+                              hint: 'Enter phone number',
+                              icon: Icons.phone_outlined,
+                              keyboardType: TextInputType.phone,
+                            ),
+                            const SizedBox(height: 14),
+
+                            _buildLabeledField(
+                              controller: _addressController,
+                              label: 'Address',
+                              hint: 'Enter address',
+                              icon: Icons.home_outlined,
+                            ),
+                            const SizedBox(height: 14),
+
+                            _buildLabeledField(
+                              controller: _pincodeController,
+                              label: 'Pincode',
+                              hint: 'Enter pincode',
+                              icon: Icons.location_on_outlined,
+                              keyboardType: TextInputType.number,
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Password Field with Clean Top Label
+                            const Text(
+                              'Password',
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
+                                color: darkBrown,
                               ),
                             ),
-                    ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: darkBrown,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Enter password',
+                                filled: true,
+                                fillColor: fieldBg,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 13,
+                                ),
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline,
+                                  color: headerBrown,
+                                  size: 20,
+                                ),
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
+                                    color: Colors.grey.shade600,
+                                    size: 20,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: BorderSide(
+                                    color: Colors.brown.withValues(alpha: 0.15),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  borderSide: const BorderSide(
+                                    color: headerBrown,
+                                    width: 1.5,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+
+                      // Save Changes Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: headerBrown,
+                            foregroundColor: Colors.white,
+                            elevation: 2,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          onPressed: _isSaving ? null : _saveChanges,
+                          child: _isSaving
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text(
+                                  'Save Changes',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.3,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
     );
   }
 
-  Widget _buildInputField({
+  Widget _buildLabeledField({
     required TextEditingController controller,
     required String label,
+    required String hint,
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
   }) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      decoration: InputDecoration(
-        labelText: label,
-        filled: true,
-        fillColor: Colors.white,
-        prefixIcon: Icon(icon, color: const Color(0xFF704D31)),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.bold,
+            color: darkBrown,
+          ),
         ),
-      ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: keyboardType,
+          style: const TextStyle(fontSize: 14, color: darkBrown),
+          decoration: InputDecoration(
+            hintText: hint,
+            filled: true,
+            fillColor: fieldBg,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
+            prefixIcon: Icon(icon, color: headerBrown, size: 20),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(
+                color: Colors.brown.withValues(alpha: 0.15),
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: headerBrown, width: 1.5),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
