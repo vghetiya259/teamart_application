@@ -1,5 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:image_picker/image_picker.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -17,6 +20,11 @@ class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _pincodeController = TextEditingController();
 
+  // Image variables
+  File? _selectedImage;
+  String? _base64Image;
+  final ImagePicker _picker = ImagePicker();
+
   // Password visibility & loading state
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -28,6 +36,38 @@ class _RegisterPageState extends State<RegisterPage> {
   String? _phoneError;
   String? _addressError;
   String? _pincodeError;
+
+  // Gallery mathi image select karva mate nu function
+  Future<void> _pickImage() async {
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality:
+            40, // Firestore document size limit (1MB) mate compress karyu chhe
+        maxWidth: 400,
+        maxHeight: 400,
+      );
+
+      if (pickedFile != null) {
+        final File imageFile = File(pickedFile.path);
+        final List<int> imageBytes = await imageFile.readAsBytes();
+        final String base64String = base64Encode(imageBytes);
+
+        setState(() {
+          _selectedImage = imageFile;
+          _base64Image = base64String;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to pick image: $e'),
+          backgroundColor: const Color(0xFFE53935),
+        ),
+      );
+    }
+  }
 
   Future<void> _validateAndSubmit() async {
     setState(() {
@@ -112,6 +152,8 @@ class _RegisterPageState extends State<RegisterPage> {
         'phone_number': phone,
         'address': address,
         'pincode': int.tryParse(pincode) ?? pincode,
+        'profile_image':
+            _base64Image ?? '', // Firebase ma navu field automatic add thase
       });
 
       if (!mounted) return;
@@ -159,10 +201,10 @@ class _RegisterPageState extends State<RegisterPage> {
             children: [
               Image.asset(
                 'assets/TeaMart.png',
-                height: 100,
+                height: 90,
                 fit: BoxFit.contain,
               ),
-              const SizedBox(height: 15),
+              const SizedBox(height: 10),
               const Text(
                 'Registration',
                 style: TextStyle(
@@ -171,7 +213,49 @@ class _RegisterPageState extends State<RegisterPage> {
                   color: Color(0xFF3B2B20),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+
+              // Profile Image Picker Circle
+              GestureDetector(
+                onTap: _pickImage,
+                child: Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    CircleAvatar(
+                      radius: 45,
+                      backgroundColor: Colors.white,
+                      backgroundImage: _selectedImage != null
+                          ? FileImage(_selectedImage!)
+                          : null,
+                      child: _selectedImage == null
+                          ? const Icon(
+                              Icons.person,
+                              size: 48,
+                              color: Color(0xFF6B4226),
+                            )
+                          : null,
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF6B4226),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.camera_alt,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Tap to upload profile photo',
+                style: TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+              const SizedBox(height: 18),
 
               // Full Name Field
               _buildInputField(
@@ -202,7 +286,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               const SizedBox(height: 12),
 
-              // Password Field (with show/hide eye toggle)
+              // Password Field
               _buildInputField(
                 controller: _passwordController,
                 hintText: 'Password',
