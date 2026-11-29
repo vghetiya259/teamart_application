@@ -1,38 +1,19 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ShopPage extends StatelessWidget {
   const ShopPage({super.key});
 
-  final List<Map<String, String>> _products = const [
-    {
-      'title': 'Cappuccino',
-      'sub': 'Smooth & Creamy',
-      'price': '₹ 185',
-      'image':
-          'https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=300',
-    },
-    {
-      'title': 'Iced Latte',
-      'sub': 'Intense Refreshing',
-      'price': '₹ 220',
-      'image':
-          'https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=300',
-    },
-    {
-      'title': 'Matcha Latte',
-      'sub': 'Fresh & Green',
-      'price': '₹ 190',
-      'image':
-          'https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=300',
-    },
-    {
-      'title': 'Espresso',
-      'sub': 'Strong & Bold',
-      'price': '₹ 120',
-      'image':
-          'https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=300',
-    },
-  ];
+  Uint8List? _decodeBase64(String? base64Str) {
+    if (base64Str == null || base64Str.isEmpty) return null;
+    try {
+      return base64Decode(base64Str);
+    } catch (e) {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,23 +36,77 @@ class ShopPage extends StatelessWidget {
             style: TextStyle(fontSize: 11, color: Colors.brown),
           ),
           const SizedBox(height: 16),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _products.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 0.82,
-            ),
-            itemBuilder: (context, index) {
-              final item = _products[index];
-              return _shopItem(
-                item['title']!,
-                item['sub']!,
-                item['price']!,
-                item['image']!,
+
+          // Live Firebase 'product' Collection Stream
+          StreamBuilder<QuerySnapshot>(
+            stream: FirebaseFirestore.instance
+                .collection('product')
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.all(32.0),
+                  child: Center(
+                    child: CircularProgressIndicator(color: Color(0xFF4A2E2B)),
+                  ),
+                );
+              }
+
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    'Error loading products: ${snapshot.error}',
+                    style: const TextStyle(color: Colors.red, fontSize: 12),
+                  ),
+                );
+              }
+
+              final docs = snapshot.data?.docs ?? [];
+
+              if (docs.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(
+                    child: Text(
+                      'No products available right now.',
+                      style: TextStyle(color: Colors.brown, fontSize: 13),
+                    ),
+                  ),
+                );
+              }
+
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: docs.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 0.80,
+                ),
+                itemBuilder: (context, index) {
+                  final data = docs[index].data() as Map<String, dynamic>;
+
+                  final String title =
+                      data['name']?.toString() ?? 'Tea Product';
+                  final String sub =
+                      data['description']?.toString() ?? 'Finest Tea';
+                  final String rawPrice = data['price']?.toString() ?? '0';
+                  final String imageBase64 = data['image']?.toString() ?? '';
+
+                  final String formattedPrice = rawPrice.startsWith('₹')
+                      ? rawPrice
+                      : '₹ $rawPrice';
+
+                  return _shopItem(
+                    context,
+                    title: title,
+                    sub: sub,
+                    price: formattedPrice,
+                    imageBase64: imageBase64,
+                  );
+                },
               );
             },
           ),
@@ -80,7 +115,15 @@ class ShopPage extends StatelessWidget {
     );
   }
 
-  Widget _shopItem(String title, String sub, String price, String imageUrl) {
+  Widget _shopItem(
+    BuildContext context, {
+    required String title,
+    required String sub,
+    required String price,
+    required String imageBase64,
+  }) {
+    final Uint8List? imageBytes = _decodeBase64(imageBase64);
+
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -88,7 +131,7 @@ class ShopPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -101,12 +144,23 @@ class ShopPage extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: Image.network(
-                  imageUrl,
-                  height: 95,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+                child: imageBytes != null
+                    ? Image.memory(
+                        imageBytes,
+                        height: 95,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      )
+                    : Container(
+                        height: 95,
+                        width: double.infinity,
+                        color: const Color(0xFFF2D6AB),
+                        child: const Icon(
+                          Icons.local_cafe_rounded,
+                          size: 36,
+                          color: Color(0xFF4A2E18),
+                        ),
+                      ),
               ),
               Positioned(
                 top: 6,
@@ -129,27 +183,56 @@ class ShopPage extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             title,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF3C2415),
+            ),
           ),
-          Text(sub, style: const TextStyle(fontSize: 9, color: Colors.grey)),
+          const SizedBox(height: 2),
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 9.5, color: Colors.grey),
+          ),
           const Spacer(),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                price,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  price,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2E5A1C),
+                  ),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4A2E2B),
-                  borderRadius: BorderRadius.circular(6),
+              const SizedBox(width: 4),
+              InkWell(
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$title added to cart!'),
+                      duration: const Duration(seconds: 1),
+                      backgroundColor: const Color(0xFF4A2E2B),
+                    ),
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF4A2E2B),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Icon(Icons.add, size: 14, color: Colors.white),
                 ),
-                child: const Icon(Icons.add, size: 14, color: Colors.white),
               ),
             ],
           ),
