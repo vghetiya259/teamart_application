@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final String userName;
+
+  const HomePage({super.key, this.userName = 'Guest'});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -16,7 +18,7 @@ class _HomePageState extends State<HomePage> {
   // HERO BANNERS
   // ============================================================
 
-  final List<Map<String, String>> _heroBanners = [
+final List> _heroBanners = [
     {
       'title': 'Elegance In\nEvery Bloom.',
       'subtitle': 'Premium flower teas for your soul.',
@@ -38,7 +40,7 @@ class _HomePageState extends State<HomePage> {
   // CATEGORIES DATA
   // ============================================================
 
-  final List<Map<String, String>> _categories = [
+  final List> _categories = [
     {'title': 'Gourmet Coffee', 'image': 'assets/ec1.png'},
     {'title': 'Premium Tea', 'image': 'assets/ec2.png'},
     {'title': 'Organic Green', 'image': 'assets/ec3.png'},
@@ -76,15 +78,64 @@ class _HomePageState extends State<HomePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // =================================================
-                // WELCOME
+                // WELCOME + USER NAME BOX
                 // =================================================
-                const Text(
-                  'Welcome, Sujal!',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF3C2415),
-                  ),
+                Row(
+                  children: [
+                    const Text(
+                      'Welcome,',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF3C2415),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.92),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: const Color(0xFF6B4226).withOpacity(0.3),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.05),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.person,
+                              size: 16,
+                              color: Color(0xFF6B4226),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: Text(
+                                widget.userName,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF6B4226),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 12),
@@ -295,7 +346,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   // ============================================================
-  // CATEGORY CARD (UPDATED ACCORDING TO DESIGN)
+  // CATEGORY CARD
   // ============================================================
 
   Widget _newCategoryCard(String title, String imagePath) {
@@ -304,7 +355,6 @@ class _HomePageState extends State<HomePage> {
       margin: const EdgeInsets.only(right: 12),
       child: Column(
         children: [
-          // Image Section
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
@@ -327,10 +377,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-
           const SizedBox(height: 8),
-
-          // Label Section
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
