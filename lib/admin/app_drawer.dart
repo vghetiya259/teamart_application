@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../admin/Dashboard.dart';
 import 'users_page.dart';
 import 'order_page.dart';
 import 'admin_products_page.dart';
 import 'add_products_page.dart';
-import 'edit_products_page.dart';
 
 class AppDrawer extends StatelessWidget {
   final String currentPage;
+  final String? adminEmail;
 
-  const AppDrawer({super.key, required this.currentPage});
+  const AppDrawer({super.key, required this.currentPage, this.adminEmail});
 
   @override
   Widget build(BuildContext context) {
@@ -25,14 +26,14 @@ class AppDrawer extends StatelessWidget {
             color: const Color(0xFFE2BE8D),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
-                CircleAvatar(
+              children: [
+                const CircleAvatar(
                   radius: 26,
                   backgroundColor: darkBrown,
                   child: Icon(Icons.local_cafe, color: Colors.white, size: 28),
                 ),
-                SizedBox(height: 12),
-                Text(
+                const SizedBox(height: 12),
+                const Text(
                   'TeaMart Admin',
                   style: TextStyle(
                     color: darkBrown,
@@ -40,10 +41,35 @@ class AppDrawer extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(
-                  'admin@teamart.com',
-                  style: TextStyle(color: Colors.brown, fontSize: 12),
-                ),
+                if (adminEmail != null && adminEmail!.isNotEmpty)
+                  Text(
+                    adminEmail!,
+                    style: const TextStyle(color: Colors.brown, fontSize: 12),
+                  )
+                else
+                  StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('admin_register')
+                        .limit(1)
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      String displayEmail = 'admin@teamart.com';
+                      if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
+                        final data =
+                            snapshot.data!.docs.first.data()
+                                as Map<String, dynamic>;
+                        displayEmail =
+                            data['email']?.toString() ?? 'admin@teamart.com';
+                      }
+                      return Text(
+                        displayEmail,
+                        style: const TextStyle(
+                          color: Colors.brown,
+                          fontSize: 12,
+                        ),
+                      );
+                    },
+                  ),
               ],
             ),
           ),
@@ -55,7 +81,7 @@ class AppDrawer extends StatelessWidget {
                   context,
                   icon: Icons.dashboard_outlined,
                   title: 'Dashboard',
-                  page: const DashboardScreen(),
+                  page: DashboardScreen(adminEmail: adminEmail),
                   isSelected: currentPage == 'Dashboard',
                 ),
                 _buildItem(
@@ -86,13 +112,6 @@ class AppDrawer extends StatelessWidget {
                   page: const AddProductsPage(),
                   isSelected: currentPage == 'AddProduct',
                 ),
-                _buildItem(
-                  context,
-                  icon: Icons.edit_note_outlined,
-                  title: 'Edit Product',
-                  page: const EditProductsPage(),
-                  isSelected: currentPage == 'EditProduct',
-                ),
               ],
             ),
           ),
@@ -110,7 +129,7 @@ class AppDrawer extends StatelessWidget {
   }) {
     return ListTile(
       selected: isSelected,
-      selectedTileColor: const Color(0xFFE2BE8D).withOpacity(0.3),
+      selectedTileColor: const Color(0x4DE2BE8D),
       leading: Icon(icon, color: const Color(0xFF4A2E18), size: 22),
       title: Text(
         title,
@@ -121,7 +140,7 @@ class AppDrawer extends StatelessWidget {
         ),
       ),
       onTap: () {
-        Navigator.pop(context); // Drawer બંધ થશે
+        Navigator.pop(context);
         if (!isSelected) {
           Navigator.pushReplacement(
             context,
