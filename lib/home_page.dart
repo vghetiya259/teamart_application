@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'shop_page.dart';
 
 class HomePage extends StatefulWidget {
   final String userName;
@@ -14,6 +15,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+  int _selectedTabIndex = 0;
   late String _displayName;
 
   // ============================================================
@@ -96,6 +98,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF3E2C3),
+      extendBody: true,
       body: Container(
         width: double.infinity,
         height: double.infinity,
@@ -106,220 +109,352 @@ class _HomePageState extends State<HomePage> {
             fit: BoxFit.cover,
           ),
         ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // =================================================
-                // CENTERED WELCOME + USER NAME HEADER
-                // =================================================
-                const SizedBox(height: 6),
-                Center(
-                  child: Text(
-                    'Welcome, $_displayName!',
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2B1B12),
-                      letterSpacing: 0.3,
-                    ),
-                  ),
+        child: SafeArea(bottom: false, child: _buildSelectedBody()),
+      ),
+      bottomNavigationBar: _buildFloatingFooter(),
+    );
+  }
+
+  // Selected Tab mujab screen content switch thase
+  Widget _buildSelectedBody() {
+    switch (_selectedTabIndex) {
+      case 0:
+        return _buildHomeContent();
+      case 1:
+        return const Padding(
+          padding: EdgeInsets.only(bottom: 85),
+          child: ShopPage(),
+        );
+      case 2:
+        return const Center(
+          child: Text(
+            'My Orders',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF2B1B12),
+            ),
+          ),
+        );
+      case 3:
+        return Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircleAvatar(
+                radius: 36,
+                backgroundColor: Color(0xFF3C2415),
+                child: Icon(Icons.person, size: 38, color: Colors.white),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _displayName,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF2B1B12),
                 ),
-
-                const SizedBox(height: 18),
-
-                // =================================================
-                // HERO SLIDER
-                // =================================================
-                SizedBox(
-                  height: 175,
-                  child: PageView.builder(
-                    controller: _pageController,
-                    itemCount: _heroBanners.length,
-                    onPageChanged: (index) {
-                      setState(() {
-                        _currentPage = index;
-                      });
-                    },
-                    itemBuilder: (context, index) {
-                      final banner = _heroBanners[index];
-
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: Stack(
-                          children: [
-                            Positioned.fill(
-                              child: Image.asset(
-                                banner['image']!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Container(
-                                    color: const Color(0xFFD9C3A5),
-                                    child: const Center(
-                                      child: Icon(
-                                        Icons.image_not_supported,
-                                        size: 40,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                            Positioned.fill(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      Colors.black.withOpacity(0.65),
-                                      Colors.black.withOpacity(0.15),
-                                      Colors.transparent,
-                                    ],
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Positioned.fill(
-                              child: Padding(
-                                padding: const EdgeInsets.all(20),
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        banner['title']!,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 21,
-                                          fontWeight: FontWeight.bold,
-                                          height: 1.15,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        banner['subtitle']!,
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+              ),
+              if (widget.userEmail != null && widget.userEmail!.isNotEmpty)
+                Text(
+                  widget.userEmail!,
+                  style: const TextStyle(fontSize: 13, color: Colors.brown),
                 ),
+            ],
+          ),
+        );
+      default:
+        return _buildHomeContent();
+    }
+  }
 
-                const SizedBox(height: 10),
+  // ============================================================
+  // FLOATING PILL-SHAPED BOTTOM NAVIGATION FOOTER
+  // ============================================================
+  Widget _buildFloatingFooter() {
+    return SafeArea(
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(32),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.10),
+              blurRadius: 14,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildFooterItem(
+              index: 0,
+              icon: Icons.home_rounded,
+              outlinedIcon: Icons.home_outlined,
+              label: 'Home',
+            ),
+            _buildFooterItem(
+              index: 1,
+              icon: Icons.shopping_bag_rounded,
+              outlinedIcon: Icons.shopping_bag_outlined,
+              label: 'Shop',
+            ),
+            _buildFooterItem(
+              index: 2,
+              icon: Icons.receipt_long_rounded,
+              outlinedIcon: Icons.receipt_long_outlined,
+              label: 'My Orders',
+            ),
+            _buildFooterItem(
+              index: 3,
+              icon: Icons.person_rounded,
+              outlinedIcon: Icons.person_outline_rounded,
+              label: 'Profile',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-                // =================================================
-                // SLIDER DOTS
-                // =================================================
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(_heroBanners.length, (index) {
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      height: 6,
-                      width: _currentPage == index ? 22 : 6,
-                      decoration: BoxDecoration(
-                        color: _currentPage == index
-                            ? const Color(0xFF2B1B12)
-                            : const Color(0xFFA69888),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                    );
-                  }),
-                ),
+  Widget _buildFooterItem({
+    required int index,
+    required IconData icon,
+    required IconData outlinedIcon,
+    required String label,
+  }) {
+    final bool isSelected = _selectedTabIndex == index;
+    const Color activeColor = Color(0xFF2B1B12);
+    const Color inactiveColor = Color(0xFF9E9E9E);
 
-                const SizedBox(height: 22),
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _selectedTabIndex = index;
+        });
+      },
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? icon : outlinedIcon,
+              size: 24,
+              color: isSelected ? activeColor : inactiveColor,
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                color: isSelected ? activeColor : inactiveColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-                // =================================================
-                // EXPLORE CATEGORIES
-                // =================================================
-                const Text(
-                  'Explore Categories',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2B1B12),
-                  ),
-                ),
+  // ============================================================
+  // HOME SCREEN MAIN SCROLL CONTENT
+  // ============================================================
+  Widget _buildHomeContent() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 100),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // CENTERED WELCOME + USER NAME HEADER
+          const SizedBox(height: 6),
+          Center(
+            child: Text(
+              'Welcome, $_displayName!',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF2B1B12),
+                letterSpacing: 0.3,
+              ),
+            ),
+          ),
 
-                const SizedBox(height: 12),
+          const SizedBox(height: 18),
 
-                SizedBox(
-                  height: 165,
-                  child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: _categories.length,
-                    itemBuilder: (context, index) {
-                      final category = _categories[index];
-                      return _newCategoryCard(
-                        category['title']!,
-                        category['image']!,
-                      );
-                    },
-                  ),
-                ),
+          // HERO SLIDER
+          SizedBox(
+            height: 175,
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: _heroBanners.length,
+              onPageChanged: (index) {
+                setState(() {
+                  _currentPage = index;
+                });
+              },
+              itemBuilder: (context, index) {
+                final banner = _heroBanners[index];
 
-                const SizedBox(height: 22),
-
-                // =================================================
-                // TOP RATED BREWS
-                // =================================================
-                const Text(
-                  'Top Rated Brews',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2B1B12),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-
-                SizedBox(
-                  height: 225,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Stack(
                     children: [
-                      _brewCard(
-                        'Vanilla Tea',
-                        '₹ 150',
-                        '4.8',
-                        'assets/rb1.png',
+                      Positioned.fill(
+                        child: Image.asset(
+                          banner['image']!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: const Color(0xFFD9C3A5),
+                              child: const Center(
+                                child: Icon(
+                                  Icons.image_not_supported,
+                                  size: 40,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                       ),
-                      _brewCard('Chai Latte', '₹ 130', '4.7', 'assets/rb2.png'),
-                      _brewCard('Green Tea', '₹ 110', '4.9', 'assets/rb3.png'),
+                      Positioned.fill(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Colors.black.withValues(alpha: 0.65),
+                                Colors.black.withValues(alpha: 0.15),
+                                Colors.transparent,
+                              ],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  banner['title']!,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.bold,
+                                    height: 1.15,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  banner['subtitle']!,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
+                );
+              },
+            ),
+          ),
 
-                const SizedBox(height: 20),
+          const SizedBox(height: 10),
+
+          // SLIDER DOTS
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(_heroBanners.length, (index) {
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                height: 6,
+                width: _currentPage == index ? 22 : 6,
+                decoration: BoxDecoration(
+                  color: _currentPage == index
+                      ? const Color(0xFF2B1B12)
+                      : const Color(0xFFA69888),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              );
+            }),
+          ),
+
+          const SizedBox(height: 22),
+
+          // EXPLORE CATEGORIES
+          const Text(
+            'Explore Categories',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF2B1B12),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          SizedBox(
+            height: 165,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: _categories.length,
+              itemBuilder: (context, index) {
+                final category = _categories[index];
+                return _newCategoryCard(category['title']!, category['image']!);
+              },
+            ),
+          ),
+
+          const SizedBox(height: 22),
+
+          // TOP RATED BREWS
+          const Text(
+            'Top Rated Brews',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF2B1B12),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          SizedBox(
+            height: 225,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              children: [
+                _brewCard('Vanilla Tea', '₹ 150', '4.8', 'assets/rb1.png'),
+                _brewCard('Chai Latte', '₹ 130', '4.7', 'assets/rb2.png'),
+                _brewCard('Green Tea', '₹ 110', '4.9', 'assets/rb3.png'),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -364,7 +499,7 @@ class _HomePageState extends State<HomePage> {
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
+                  color: Colors.black.withValues(alpha: 0.05),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -386,7 +521,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   // ============================================================
-  // BREW CARD (MATCHING SCREENSHOT DESIGN)
+  // BREW CARD
   // ============================================================
   Widget _brewCard(String name, String price, String rating, String imagePath) {
     return Container(
@@ -398,7 +533,7 @@ class _HomePageState extends State<HomePage> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
