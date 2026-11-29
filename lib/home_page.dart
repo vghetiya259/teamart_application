@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HomePage extends StatefulWidget {
   final String userName;
+  final String? userEmail;
 
-  const HomePage({super.key, this.userName = 'Guest'});
+  const HomePage({super.key, this.userName = 'Guest', this.userEmail});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -11,14 +13,13 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final PageController _pageController = PageController();
-
   int _currentPage = 0;
+  late String _displayName;
 
   // ============================================================
   // HERO BANNERS
   // ============================================================
-
-  final List<Map<String, String>> _heroBanners = [
+  final List<Map<String, dynamic>> _heroBanners = [
     {
       'title': 'Elegance In\nEvery Bloom.',
       'subtitle': 'Premium flower teas for your soul.',
@@ -39,12 +40,51 @@ class _HomePageState extends State<HomePage> {
   // ============================================================
   // CATEGORIES DATA
   // ============================================================
-
-  final List<Map<String, String>> _categories = [
+  final List<Map<String, dynamic>> _categories = [
     {'title': 'Gourmet Coffee', 'image': 'assets/ec1.png'},
     {'title': 'Premium Tea', 'image': 'assets/ec2.png'},
     {'title': 'Organic Green', 'image': 'assets/ec3.png'},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _displayName = widget.userName;
+    if (_displayName == 'Guest' || _displayName.isEmpty) {
+      _fetchLoggedInUserName();
+    }
+  }
+
+  // Firebase 'Register' collection mathi user nu full_name fetch karva mate
+  Future<void> _fetchLoggedInUserName() async {
+    try {
+      QuerySnapshot querySnapshot;
+      if (widget.userEmail != null && widget.userEmail!.isNotEmpty) {
+        querySnapshot = await FirebaseFirestore.instance
+            .collection('Register')
+            .where('email', isEqualTo: widget.userEmail)
+            .limit(1)
+            .get();
+      } else {
+        querySnapshot = await FirebaseFirestore.instance
+            .collection('Register')
+            .limit(1)
+            .get();
+      }
+
+      if (querySnapshot.docs.isNotEmpty && mounted) {
+        final data = querySnapshot.docs.first.data() as Map<String, dynamic>;
+        final fetchedName = data['full_name']?.toString().trim();
+        if (fetchedName != null && fetchedName.isNotEmpty) {
+          setState(() {
+            _displayName = fetchedName;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching user name: $e');
+    }
+  }
 
   @override
   void dispose() {
@@ -55,96 +95,50 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: const Color(0xFFF3E2C3),
       body: Container(
         width: double.infinity,
         height: double.infinity,
-
-        // ======================================================
-        // BACKGROUND IMAGE
-        // ======================================================
         decoration: const BoxDecoration(
+          color: Color(0xFFF3E2C3),
           image: DecorationImage(
             image: AssetImage('assets/background.png'),
             fit: BoxFit.cover,
           ),
         ),
-
         child: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // =================================================
-                // WELCOME + USER NAME BOX
+                // CENTERED WELCOME + USER NAME HEADER
                 // =================================================
-                Row(
-                  children: [
-                    const Text(
-                      'Welcome,',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF3C2415),
-                      ),
+                const SizedBox(height: 6),
+                Center(
+                  child: Text(
+                    'Welcome, $_displayName!',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2B1B12),
+                      letterSpacing: 0.3,
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.92),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: const Color(0xFF6B4226).withOpacity(0.3),
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
-                              blurRadius: 4,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.person,
-                              size: 16,
-                              color: Color(0xFF6B4226),
-                            ),
-                            const SizedBox(width: 5),
-                            Flexible(
-                              child: Text(
-                                widget.userName,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF6B4226),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 18),
 
                 // =================================================
                 // HERO SLIDER
                 // =================================================
                 SizedBox(
-                  height: 150,
+                  height: 175,
                   child: PageView.builder(
                     controller: _pageController,
                     itemCount: _heroBanners.length,
@@ -156,88 +150,83 @@ class _HomePageState extends State<HomePage> {
                     itemBuilder: (context, index) {
                       final banner = _heroBanners[index];
 
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: Stack(
-                            children: [
-                              Positioned.fill(
-                                child: Image.asset(
-                                  banner['image']!,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
-                                      color: const Color(0xFFD9C3A5),
-                                      child: const Center(
-                                        child: Icon(
-                                          Icons.image_not_supported,
-                                          size: 40,
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: Image.asset(
+                                banner['image']!,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    color: const Color(0xFFD9C3A5),
+                                    child: const Center(
+                                      child: Icon(
+                                        Icons.image_not_supported,
+                                        size: 40,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [
+                                      Colors.black.withOpacity(0.65),
+                                      Colors.black.withOpacity(0.15),
+                                      Colors.transparent,
+                                    ],
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.all(20),
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        banner['title']!,
+                                        style: const TextStyle(
                                           color: Colors.white,
+                                          fontSize: 21,
+                                          fontWeight: FontWeight.bold,
+                                          height: 1.15,
                                         ),
                                       ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              Positioned.fill(
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        Colors.black.withOpacity(0.75),
-                                        Colors.black.withOpacity(0.15),
-                                        Colors.transparent,
-                                      ],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
-                                    ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        banner['subtitle']!,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
-                              Positioned.fill(
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          banner['title']!,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
-                                            fontFamily: 'Serif',
-                                            height: 1.1,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          banner['subtitle']!,
-                                          style: const TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 10,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       );
                     },
                   ),
                 ),
 
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
 
                 // =================================================
                 // SLIDER DOTS
@@ -247,37 +236,37 @@ class _HomePageState extends State<HomePage> {
                   children: List.generate(_heroBanners.length, (index) {
                     return AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      height: 5,
-                      width: _currentPage == index ? 18 : 5,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      height: 6,
+                      width: _currentPage == index ? 22 : 6,
                       decoration: BoxDecoration(
                         color: _currentPage == index
-                            ? const Color(0xFF4A2E2B)
-                            : Colors.grey.shade400,
-                        borderRadius: BorderRadius.circular(3),
+                            ? const Color(0xFF2B1B12)
+                            : const Color(0xFFA69888),
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     );
                   }),
                 ),
 
-                const SizedBox(height: 18),
+                const SizedBox(height: 22),
 
                 // =================================================
-                // EXPLORE CATEGORIES (HORIZONTAL SLIDER)
+                // EXPLORE CATEGORIES
                 // =================================================
                 const Text(
                   'Explore Categories',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 17,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF3C2415),
+                    color: Color(0xFF2B1B12),
                   ),
                 ),
 
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
 
                 SizedBox(
-                  height: 160,
+                  height: 165,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     physics: const BouncingScrollPhysics(),
@@ -292,7 +281,7 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
 
-                const SizedBox(height: 18),
+                const SizedBox(height: 22),
 
                 // =================================================
                 // TOP RATED BREWS
@@ -300,16 +289,16 @@ class _HomePageState extends State<HomePage> {
                 const Text(
                   'Top Rated Brews',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 17,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF3C2415),
+                    color: Color(0xFF2B1B12),
                   ),
                 ),
 
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
 
                 SizedBox(
-                  height: 175,
+                  height: 225,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     physics: const BouncingScrollPhysics(),
@@ -338,16 +327,15 @@ class _HomePageState extends State<HomePage> {
   // ============================================================
   // CATEGORY CARD
   // ============================================================
-
   Widget _newCategoryCard(String title, String imagePath) {
     return Container(
-      width: 200,
-      margin: const EdgeInsets.only(right: 12),
+      width: 165,
+      margin: const EdgeInsets.only(right: 14),
       child: Column(
         children: [
           Expanded(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               child: Image.asset(
                 imagePath,
                 width: double.infinity,
@@ -359,7 +347,7 @@ class _HomePageState extends State<HomePage> {
                       child: Icon(
                         Icons.local_cafe,
                         color: Color(0xFF6B4226),
-                        size: 30,
+                        size: 32,
                       ),
                     ),
                   );
@@ -370,13 +358,13 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 8),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
+                  color: Colors.black.withOpacity(0.05),
                   blurRadius: 6,
                   offset: const Offset(0, 2),
                 ),
@@ -386,9 +374,9 @@ class _HomePageState extends State<HomePage> {
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF3C2415),
+                color: Color(0xFF2B1B12),
               ),
             ),
           ),
@@ -398,22 +386,21 @@ class _HomePageState extends State<HomePage> {
   }
 
   // ============================================================
-  // BREW CARD
+  // BREW CARD (MATCHING SCREENSHOT DESIGN)
   // ============================================================
-
   Widget _brewCard(String name, String price, String rating, String imagePath) {
     return Container(
-      width: 120,
-      margin: const EdgeInsets.only(right: 10),
-      padding: const EdgeInsets.all(8),
+      width: 155,
+      margin: const EdgeInsets.only(right: 14),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.94),
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -421,39 +408,52 @@ class _HomePageState extends State<HomePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(14),
             child: Image.asset(
               imagePath,
-              height: 75,
+              height: 110,
               width: double.infinity,
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
                 return Container(
-                  height: 75,
+                  height: 110,
                   width: double.infinity,
                   color: const Color(0xFFE8DCCB),
-                  child: const Icon(Icons.local_cafe, color: Color(0xFF6B4226)),
+                  child: const Icon(
+                    Icons.local_cafe,
+                    color: Color(0xFF6B4226),
+                    size: 32,
+                  ),
                 );
               },
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Text(
             name,
             style: const TextStyle(
-              fontSize: 11,
+              fontSize: 14,
               fontWeight: FontWeight.bold,
-              color: Color(0xFF3C2415),
+              color: Color(0xFF2B1B12),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          const SizedBox(height: 4),
           Row(
             children: [
-              const Icon(Icons.star, size: 12, color: Colors.amber),
+              ...List.generate(4, (index) {
+                return const Icon(Icons.star, size: 13, color: Colors.amber);
+              }),
+              const Icon(Icons.star_half, size: 13, color: Colors.amber),
+              const SizedBox(width: 4),
               Text(
-                ' $rating',
-                style: const TextStyle(fontSize: 10, color: Colors.grey),
+                rating,
+                style: const TextStyle(
+                  fontSize: 11,
+                  color: Colors.grey,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ],
           ),
@@ -464,18 +464,40 @@ class _HomePageState extends State<HomePage> {
               Text(
                 price,
                 style: const TextStyle(
-                  fontSize: 11,
+                  fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF3C2415),
+                  color: Color(0xFF2B1B12),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4A2E2B),
-                  borderRadius: BorderRadius.circular(6),
+              InkWell(
+                onTap: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('$name added to cart'),
+                      backgroundColor: const Color(0xFF3C2415),
+                      duration: const Duration(seconds: 1),
+                    ),
+                  );
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3C2415),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'Add',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
-                child: const Icon(Icons.add, size: 12, color: Colors.white),
               ),
             ],
           ),
