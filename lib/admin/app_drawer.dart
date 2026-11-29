@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../admin/Dashboard.dart';
 import 'users_page.dart';
 import 'order_page.dart';
 import 'admin_products_page.dart';
 import 'add_products_page.dart';
+import 'admin_login_page.dart';
 
 class AppDrawer extends StatelessWidget {
   final String currentPage;
@@ -24,16 +24,16 @@ class AppDrawer extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
             color: const Color(0xFFE2BE8D),
-            child: Column(
+            child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 26,
                   backgroundColor: darkBrown,
                   child: Icon(Icons.local_cafe, color: Colors.white, size: 28),
                 ),
-                const SizedBox(height: 12),
-                const Text(
+                SizedBox(height: 12),
+                Text(
                   'TeaMart Admin',
                   style: TextStyle(
                     color: darkBrown,
@@ -41,35 +41,6 @@ class AppDrawer extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                if (adminEmail != null && adminEmail!.isNotEmpty)
-                  Text(
-                    adminEmail!,
-                    style: const TextStyle(color: Colors.brown, fontSize: 12),
-                  )
-                else
-                  StreamBuilder<QuerySnapshot>(
-                    stream: FirebaseFirestore.instance
-                        .collection('admin_register')
-                        .limit(1)
-                        .snapshots(),
-                    builder: (context, snapshot) {
-                      String displayEmail = 'admin@teamart.com';
-                      if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
-                        final data =
-                            snapshot.data!.docs.first.data()
-                                as Map<String, dynamic>;
-                        displayEmail =
-                            data['email']?.toString() ?? 'admin@teamart.com';
-                      }
-                      return Text(
-                        displayEmail,
-                        style: const TextStyle(
-                          color: Colors.brown,
-                          fontSize: 12,
-                        ),
-                      );
-                    },
-                  ),
               ],
             ),
           ),
@@ -111,6 +82,68 @@ class AppDrawer extends StatelessWidget {
                   title: 'Add New Product',
                   page: const AddProductsPage(),
                   isSelected: currentPage == 'AddProduct',
+                ),
+                const Divider(height: 20, indent: 16, endIndent: 16),
+                ListTile(
+                  leading: const Icon(
+                    Icons.logout_rounded,
+                    color: Colors.red,
+                    size: 22,
+                  ),
+                  title: const Text(
+                    'Logout',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.red,
+                    ),
+                  ),
+                  onTap: () {
+                    showDialog(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        backgroundColor: const Color(0xFFFDF6EC),
+                        title: const Text(
+                          'Logout',
+                          style: TextStyle(
+                            color: Color(0xFF4A2E18),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        content: const Text(
+                          'Are you sure you want to logout from Admin Panel?',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext),
+                            child: const Text(
+                              'Cancel',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF4A2E18),
+                            ),
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                              Navigator.pushAndRemoveUntil(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const AdminLoginPage(),
+                                ),
+                                (route) => false,
+                              );
+                            },
+                            child: const Text(
+                              'Logout',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
