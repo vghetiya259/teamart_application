@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'register_page.dart';
 import 'forgot_password_page.dart';
-import 'home_page.dart';
+import 'main.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -52,7 +52,7 @@ class _LoginPageState extends State<LoginPage> {
         final Map<String, dynamic> userDoc =
             querySnapshot.docs.first.data() as Map<String, dynamic>;
 
-        // Login safal thay tyare HomePage par redirect karo
+        // Login safal thay tyare MainNavigationScreen par redirect karo
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Login Successful!'),
@@ -63,10 +63,8 @@ class _LoginPageState extends State<LoginPage> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (context) => HomePage(
-              userName:
-                  userDoc['full_name'] ??
-                  'Guest', // Firebase mathi user nu name
+            builder: (context) => MainNavigationScreen(
+              userName: userDoc['full_name'] ?? 'Guest',
               userEmail: userDoc['email'] ?? email,
             ),
           ),
