@@ -11,7 +11,7 @@ class ShopPage extends StatefulWidget {
 }
 
 class _ShopPageState extends State<ShopPage> {
-  // Product ID mujab quantity track karva mate
+  // Dareek product ni selected quantity track karva mate (default = 1)
   final Map<String, int> _itemQuantities = {};
 
   Uint8List? _decodeBase64(String? base64Str) {
@@ -23,19 +23,19 @@ class _ShopPageState extends State<ShopPage> {
     }
   }
 
-  void _incrementQty(String docId, String title) {
+  int _getQty(String docId) => _itemQuantities[docId] ?? 1;
+
+  void _incrementQty(String docId) {
     setState(() {
-      _itemQuantities[docId] = (_itemQuantities[docId] ?? 0) + 1;
+      _itemQuantities[docId] = _getQty(docId) + 1;
     });
   }
 
   void _decrementQty(String docId) {
     setState(() {
-      final current = _itemQuantities[docId] ?? 0;
+      final current = _getQty(docId);
       if (current > 1) {
         _itemQuantities[docId] = current - 1;
-      } else {
-        _itemQuantities.remove(docId);
       }
     });
   }
@@ -108,7 +108,7 @@ class _ShopPageState extends State<ShopPage> {
                   crossAxisCount: 2,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: 0.92,
+                  childAspectRatio: 0.78,
                 ),
                 itemBuilder: (context, index) {
                   final doc = docs[index];
@@ -125,7 +125,7 @@ class _ShopPageState extends State<ShopPage> {
                       ? rawPrice
                       : '₹ $rawPrice';
 
-                  final int qty = _itemQuantities[doc.id] ?? 0;
+                  final int qty = _getQty(doc.id);
 
                   return _shopItem(
                     context,
@@ -172,6 +172,7 @@ class _ShopPageState extends State<ShopPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Product Image + Wishlist Icon
           Stack(
             children: [
               ClipRRect(
@@ -179,12 +180,12 @@ class _ShopPageState extends State<ShopPage> {
                 child: imageBytes != null
                     ? Image.memory(
                         imageBytes,
-                        height: 95,
+                        height: 92,
                         width: double.infinity,
                         fit: BoxFit.cover,
                       )
                     : Container(
-                        height: 95,
+                        height: 92,
                         width: double.infinity,
                         color: const Color(0xFFF2D6AB),
                         child: const Icon(
@@ -213,12 +214,14 @@ class _ShopPageState extends State<ShopPage> {
             ],
           ),
           const SizedBox(height: 8),
+
+          // Title & Subtitle
           Text(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: 13,
               fontWeight: FontWeight.bold,
               color: Color(0xFF3C2415),
             ),
@@ -231,90 +234,120 @@ class _ShopPageState extends State<ShopPage> {
             style: const TextStyle(fontSize: 9.5, color: Colors.grey),
           ),
           const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  price,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2E5A1C),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
 
-              // Quantity Stepper (- 1 +) or Single (+) Add Button
-              if (quantity == 0)
-                InkWell(
-                  onTap: () => _incrementQty(docId, title),
-                  borderRadius: BorderRadius.circular(6),
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF4A2E2B),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Icon(Icons.add, size: 14, color: Colors.white),
-                  ),
-                )
-              else
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 2,
-                  ),
+          // Price Row
+          Text(
+            price,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF2E5A1C),
+            ),
+          ),
+          const SizedBox(height: 6),
+
+          // [ -  1  + ] Quantity Box + [ Add ] Button Row (Matching Screenshot)
+          Row(
+            children: [
+              // White Rounded Quantity Stepper Box
+              Expanded(
+                flex: 6,
+                child: Container(
+                  height: 28,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3E2C3),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: const Color(0xFF4A2E2B),
-                      width: 1,
-                    ),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: Colors.grey.shade300, width: 1),
                   ),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       InkWell(
                         onTap: () => _decrementQty(docId),
+                        borderRadius: BorderRadius.circular(4),
                         child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 3),
-                          child: Icon(
-                            Icons.remove,
-                            size: 13,
-                            color: Color(0xFF4A2E2B),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            '-',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.blueGrey,
+                            ),
                           ),
                         ),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Text(
-                          '$quantity',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF2B1B12),
-                          ),
+                      Text(
+                        '$quantity',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF2B1B12),
                         ),
                       ),
                       InkWell(
-                        onTap: () => _incrementQty(docId, title),
+                        onTap: () => _incrementQty(docId),
+                        borderRadius: BorderRadius.circular(4),
                         child: const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 3),
-                          child: Icon(
-                            Icons.add,
-                            size: 13,
-                            color: Color(0xFF4A2E2B),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                          child: Text(
+                            '+',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.blueGrey,
+                            ),
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
+              ),
+              const SizedBox(width: 6),
+
+              // Dark Add Button
+              Expanded(
+                flex: 4,
+                child: SizedBox(
+                  height: 28,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('$title (x$quantity) added to cart!'),
+                          duration: const Duration(seconds: 1),
+                          backgroundColor: const Color(0xFF3C2415),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF3C2415),
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.zero,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                    ),
+                    child: const Text(
+                      'Add',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ],
