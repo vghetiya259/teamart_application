@@ -6,6 +6,7 @@ class PaymentMethodsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF7EEDD),
       appBar: AppBar(
         title: const Text('Payment Methods'),
         backgroundColor: const Color(0xFF4A2E2B),
@@ -19,7 +20,7 @@ class PaymentMethodsPage extends StatelessWidget {
             const Text(
               'Available Payment Option',
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 15,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF3C2415),
               ),
@@ -38,8 +39,8 @@ class PaymentMethodsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Row(
-                children: const [
+              child: const Row(
+                children: [
                   Icon(
                     Icons.local_shipping_outlined,
                     color: Color(0xFF4A2E2B),
