@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'register_page.dart';
 import 'forgot_password_page.dart';
-import 'main.dart';
+//import 'home_page.dart';
+//import 'admin/admin_login_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -48,11 +49,9 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
 
       if (querySnapshot.docs.isNotEmpty) {
-        // Document mathi data map ma lo
         final Map<String, dynamic> userDoc =
             querySnapshot.docs.first.data() as Map<String, dynamic>;
 
-        // Login safal thay tyare MainNavigationScreen par redirect karo
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Login Successful!'),
@@ -60,17 +59,16 @@ class _LoginPageState extends State<LoginPage> {
           ),
         );
 
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => MainNavigationScreen(
-              userName: userDoc['full_name'] ?? 'Guest',
-              userEmail: userDoc['email'] ?? email,
-            ),
-          ),
-        );
+        // Navigator.pushReplacement(
+        // context,
+        //MaterialPageRoute(
+        // builder: (context) => HomePage(
+        //  userName: userDoc['full_name'] ?? 'Guest',
+        //  userEmail: userDoc['email'] ?? email,
+        // ),
+        //),
+        //);
       } else {
-        // Email athva Password khoto hoy tyare
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Invalid Email or Password'),
@@ -194,10 +192,20 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 15),
 
                 TextButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    // Navigator.push(
+                    // context,
+                    // MaterialPageRoute(
+                    //   builder: (context) => const AdminLoginPage(),
+                    //),
+                    //);
+                  },
                   child: const Text(
                     'Admin Login',
-                    style: TextStyle(color: Color(0xFF5A3A22)),
+                    style: TextStyle(
+                      color: Color(0xFF5A3A22),
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
