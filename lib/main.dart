@@ -62,7 +62,14 @@ class TeaMartApp extends StatelessWidget {
 }
 
 class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key, required userName, required userEmail});
+  final String userName;
+  final String? userEmail;
+
+  const MainNavigationScreen({
+    super.key,
+    this.userName = 'Guest',
+    this.userEmail,
+  });
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -71,17 +78,17 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _pages = const [
-    HomePage(),
-    ShopPage(),
-    OrderPage(),
-    ProfilePage(),
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final List<Widget> pages = [
+      HomePage(userName: widget.userName, userEmail: widget.userEmail),
+      const ShopPage(),
+      const OrderPage(),
+      ProfilePage(userEmail: widget.userEmail),
+    ];
+
     return Scaffold(
-      body: SafeArea(child: _pages[_currentIndex]),
+      body: SafeArea(child: pages[_currentIndex]),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) => setState(() => _currentIndex = index),
