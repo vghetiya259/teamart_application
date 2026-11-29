@@ -1,23 +1,41 @@
 import 'package:flutter/material.dart';
-import 'app_drawer.dart'; // કોમન Drawer ફાઇલ
+import 'app_drawer.dart';
 import 'order_page.dart';
+import 'admin_profile.dart';
 
-class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key});
+class DashboardScreen extends StatefulWidget {
+  final String? adminEmail;
+
+  const DashboardScreen({super.key, this.adminEmail});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  String? _currentAdminEmail;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentAdminEmail = widget.adminEmail;
+  }
 
   @override
   Widget build(BuildContext context) {
-    const Color bgColor = Color(0xFFF2D6AB); // સેન્ડ/ક્રીમ બેકગ્રાઉન્ડ કલર
-    const Color darkBrown = Color(0xFF332014); // મેઈન ટેક્સ્ટ કલર
-    const Color headerBrown = Color(0xFF704D31); // હેડર અને બટન કલર
-    const Color greenAccent = Color(0xFF2E5A1C); // બ્રાન્ડ ગ્રીન કલર
+    const Color bgColor = Color(0xFFF2D6AB);
+    const Color darkBrown = Color(0xFF332014);
+    const Color headerBrown = Color(0xFF704D31);
+    const Color greenAccent = Color(0xFF2E5A1C);
+
+    final String avatarLetter =
+        (_currentAdminEmail != null && _currentAdminEmail!.isNotEmpty)
+        ? _currentAdminEmail![0].toUpperCase()
+        : 'A';
 
     return Scaffold(
       backgroundColor: bgColor,
-
-     
       drawer: const AppDrawer(currentPage: 'Dashboard'),
-
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -25,11 +43,10 @@ class DashboardScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-             
+              // Top Bar (Menu Icon & Clickable Profile Avatar)
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                 
                   Builder(
                     builder: (context) => IconButton(
                       icon: const Icon(Icons.menu, color: darkBrown, size: 28),
@@ -38,15 +55,31 @@ class DashboardScreen extends StatelessWidget {
                       },
                     ),
                   ),
-                  const CircleAvatar(
-                    radius: 16,
-                    backgroundColor: Color(0xFFE2BE8D),
-                    child: Text(
-                      'A',
-                      style: TextStyle(
-                        color: darkBrown,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
+                  GestureDetector(
+                    onTap: () async {
+                      final updatedEmail = await Navigator.push<String>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              AdminProfilePage(adminEmail: _currentAdminEmail),
+                        ),
+                      );
+                      if (updatedEmail != null && mounted) {
+                        setState(() {
+                          _currentAdminEmail = updatedEmail;
+                        });
+                      }
+                    },
+                    child: CircleAvatar(
+                      radius: 17,
+                      backgroundColor: const Color(0xFFE2BE8D),
+                      child: Text(
+                        avatarLetter,
+                        style: const TextStyle(
+                          color: darkBrown,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                   ),
@@ -54,7 +87,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-             
+              // TeaMart Logo Section
               Column(
                 children: [
                   Icon(
@@ -85,7 +118,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
 
-              
+              // Dashboard Overview
               const Text(
                 'Dashboard Overview',
                 style: TextStyle(
@@ -123,7 +156,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
 
-             
+              // Total Orders Label
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -137,7 +170,6 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
 
-            
               _buildMetricRow(
                 avatarBg: const Color(0xFFE2BE8D),
                 icon: Icons.shopping_bag_rounded,
@@ -148,7 +180,6 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              
               Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -212,7 +243,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
 
-              // Recent Orders ટાઇટલ
+              // Recent Orders Title
               const Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
@@ -226,7 +257,7 @@ class DashboardScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-              // Table કન્ટેનર
+              // Table Container
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,

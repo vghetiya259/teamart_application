@@ -87,7 +87,9 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const DashboardScreen()),
+          MaterialPageRoute(
+            builder: (context) => DashboardScreen(adminEmail: email),
+          ),
         );
       } else {
         // Jo admin_register ma data na male to entry block karo

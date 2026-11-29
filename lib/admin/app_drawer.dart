@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
-import 'dashboard.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../admin/Dashboard.dart';
 import 'users_page.dart';
 import 'order_page.dart';
 import 'admin_products_page.dart';
 import 'add_products_page.dart';
-import 'edit_products_page.dart';
 
 class AppDrawer extends StatelessWidget {
   final String currentPage;
+  final String? adminEmail;
 
-  const AppDrawer({super.key, required this.currentPage});
-
-  static const Color darkBrown = Color(0xFF332014);
+  const AppDrawer({super.key, required this.currentPage, this.adminEmail});
 
   @override
   Widget build(BuildContext context) {
+    const Color darkBrown = Color(0xFF332014);
+
     return Drawer(
       backgroundColor: const Color(0xFFFDF6EC),
       child: Column(
@@ -40,10 +41,35 @@ class AppDrawer extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const Text(
-                  'admin@teamart.com',
-                  style: TextStyle(color: Colors.brown, fontSize: 12),
-                ),
+                if (adminEmail != null && adminEmail!.isNotEmpty)
+                  Text(
+                    adminEmail!,
+                    style: const TextStyle(color: Colors.brown, fontSize: 12),
+                  )
+                else
+                  StreamBuilder<QuerySnapshot>(
+                    stream: FirebaseFirestore.instance
+                        .collection('admin_register')
+                        .limit(1)
+                        .snapshots(),
+                    builder: (context, snapshot) {
+                      String displayEmail = 'admin@teamart.com';
+                      if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
+                        final data =
+                            snapshot.data!.docs.first.data()
+                                as Map<String, dynamic>;
+                        displayEmail =
+                            data['email']?.toString() ?? 'admin@teamart.com';
+                      }
+                      return Text(
+                        displayEmail,
+                        style: const TextStyle(
+                          color: Colors.brown,
+                          fontSize: 12,
+                        ),
+                      );
+                    },
+                  ),
               ],
             ),
           ),
@@ -55,43 +81,36 @@ class AppDrawer extends StatelessWidget {
                   context,
                   icon: Icons.dashboard_outlined,
                   title: 'Dashboard',
-                  page: DashboardScreen(),
+                  page: DashboardScreen(adminEmail: adminEmail),
                   isSelected: currentPage == 'Dashboard',
                 ),
                 _buildItem(
                   context,
                   icon: Icons.people_outline,
                   title: 'Users Management',
-                  page: UsersPage(),
+                  page: const UsersPage(),
                   isSelected: currentPage == 'Users',
                 ),
                 _buildItem(
                   context,
                   icon: Icons.shopping_bag_outlined,
                   title: 'Orders',
-                  page: OrderPage(),
+                  page: const OrderPage(),
                   isSelected: currentPage == 'Orders',
                 ),
                 _buildItem(
                   context,
                   icon: Icons.inventory_2_outlined,
                   title: 'Products (Stock)',
-                  page: AdminProductsPage(),
+                  page: const AdminProductsPage(),
                   isSelected: currentPage == 'Products',
                 ),
                 _buildItem(
                   context,
                   icon: Icons.add_box_outlined,
                   title: 'Add New Product',
-                  page: AddProductsPage(),
+                  page: const AddProductsPage(),
                   isSelected: currentPage == 'AddProduct',
-                ),
-                _buildItem(
-                  context,
-                  icon: Icons.edit_note_outlined,
-                  title: 'Edit Product',
-                  page: EditProductsPage(),
-                  isSelected: currentPage == 'EditProduct',
                 ),
               ],
             ),
@@ -121,7 +140,7 @@ class AppDrawer extends StatelessWidget {
         ),
       ),
       onTap: () {
-        Navigator.pop(context); // Drawer બંધ થશે
+        Navigator.pop(context);
         if (!isSelected) {
           Navigator.pushReplacement(
             context,
