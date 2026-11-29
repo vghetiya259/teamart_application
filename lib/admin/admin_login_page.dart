@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'admin_register_page.dart';
 import '../admin/Dashboard.dart';
 
@@ -13,6 +14,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isPasswordVisible = false;
+  bool _isLoading = false;
 
   // Error message variables
   String? _emailError;
@@ -25,44 +27,90 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
     FocusScope.of(context).unfocus();
 
     setState(() {
       _emailError = null;
       _passwordError = null;
+    });
 
-      final email = _emailController.text.trim();
-      final password = _passwordController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
 
-      bool isValid = true;
+    bool isValid = true;
 
-      // Email Validation
-      if (email.isEmpty) {
-        _emailError = 'Email address is required';
-        isValid = false;
-      } else if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
-        _emailError = 'Please enter a valid email';
-        isValid = false;
-      }
+    // Email Validation
+    if (email.isEmpty) {
+      _emailError = 'Email address is required';
+      isValid = false;
+    } else if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      _emailError = 'Please enter a valid email';
+      isValid = false;
+    }
 
-      // Password Validation
-      if (password.isEmpty) {
-        _passwordError = 'Password is required';
-        isValid = false;
-      } else if (password.length < 6) {
-        _passwordError = 'Password must be at least 6 characters';
-        isValid = false;
-      }
+    // Password Validation
+    if (password.isEmpty) {
+      _passwordError = 'Password is required';
+      isValid = false;
+    } else if (password.length < 6) {
+      _passwordError = 'Password must be at least 6 characters';
+      isValid = false;
+    }
 
-      // If validation succeeds, navigate to Dashboard
-      if (isValid) {
+    if (!isValid) {
+      setState(() {});
+      return;
+    }
+
+    // Firebase 'admin_register' collection ma email ane password verify karo
+    setState(() => _isLoading = true);
+
+    try {
+      final QuerySnapshot querySnapshot = await FirebaseFirestore.instance
+          .collection('admin_register')
+          .where('email', isEqualTo: email)
+          .where('password', isEqualTo: password)
+          .limit(1)
+          .get();
+
+      if (!mounted) return;
+
+      if (querySnapshot.docs.isNotEmpty) {
+        // Admin match thay tyare Dashboard par redirect karo
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Admin Login Successful!'),
+            backgroundColor: Color(0xFF2D5A27),
+          ),
+        );
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const DashboardScreen()),
         );
+      } else {
+        // Jo admin_register ma data na male to entry block karo
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Access Denied! Invalid Admin Email or Password.'),
+            backgroundColor: Color(0xFFE53935),
+          ),
+        );
       }
-    });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: ${e.toString()}'),
+          backgroundColor: const Color(0xFFE53935),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -148,15 +196,24 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                       ),
                       elevation: 0,
                     ),
-                    onPressed: _handleLogin,
-                    child: const Text(
-                      'Login in to your Mart',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    onPressed: _isLoading ? null : _handleLogin,
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Text(
+                            'Login in to your Mart',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -166,7 +223,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Text(
-                      "Don't have an account ? ",
+                      "Don't have  an account ? ",
                       style: TextStyle(fontSize: 12, color: Color(0xFF332014)),
                     ),
                     InkWell(
