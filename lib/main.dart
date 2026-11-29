@@ -62,7 +62,7 @@ class TeaMartApp extends StatelessWidget {
 }
 
 class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key});
+  const MainNavigationScreen({super.key, required userName, required userEmail});
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
