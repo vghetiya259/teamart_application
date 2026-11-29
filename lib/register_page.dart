@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
@@ -20,8 +20,8 @@ class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _addressController = TextEditingController();
   final TextEditingController _pincodeController = TextEditingController();
 
-  // Image variables
-  File? _selectedImage;
+  // Image variables (Web ane Mobile banne ma kaam karse)
+  Uint8List? _selectedImageBytes;
   String? _base64Image;
   final ImagePicker _picker = ImagePicker();
 
@@ -37,24 +37,22 @@ class _RegisterPageState extends State<RegisterPage> {
   String? _addressError;
   String? _pincodeError;
 
-  // Gallery mathi image select karva mate nu function
-  Future<void> _pickImage() async {
+  // Gallery athva Camera mathi image select karva mate nu function
+  Future<void> _pickImage(ImageSource source) async {
     try {
       final XFile? pickedFile = await _picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality:
-            40, // Firestore document size limit (1MB) mate compress karyu chhe
+        source: source,
+        imageQuality: 35, // Firestore 1MB limit mate compress karyu chhe
         maxWidth: 400,
         maxHeight: 400,
       );
 
       if (pickedFile != null) {
-        final File imageFile = File(pickedFile.path);
-        final List<int> imageBytes = await imageFile.readAsBytes();
+        final Uint8List imageBytes = await pickedFile.readAsBytes();
         final String base64String = base64Encode(imageBytes);
 
         setState(() {
-          _selectedImage = imageFile;
+          _selectedImageBytes = imageBytes;
           _base64Image = base64String;
         });
       }
@@ -67,6 +65,56 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
       );
     }
+  }
+
+  // Image source select karva mate BottomSheet
+  void _showImagePickerOptions() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(
+                Icons.photo_library,
+                color: Color(0xFF6B4226),
+              ),
+              title: const Text('Choose from Gallery'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt, color: Color(0xFF6B4226)),
+              title: const Text('Take a Photo'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+            if (_selectedImageBytes != null)
+              ListTile(
+                leading: const Icon(Icons.delete, color: Colors.red),
+                title: const Text(
+                  'Remove Photo',
+                  style: TextStyle(color: Colors.red),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  setState(() {
+                    _selectedImageBytes = null;
+                    _base64Image = null;
+                  });
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _validateAndSubmit() async {
@@ -152,8 +200,8 @@ class _RegisterPageState extends State<RegisterPage> {
         'phone_number': phone,
         'address': address,
         'pincode': int.tryParse(pincode) ?? pincode,
-        'profile_image':
-            _base64Image ?? '', // Firebase ma navu field automatic add thase
+        'profile_image': _base64Image ?? '',
+        'created_at': FieldValue.serverTimestamp(),
       });
 
       if (!mounted) return;
@@ -163,7 +211,22 @@ class _RegisterPageState extends State<RegisterPage> {
           backgroundColor: Color(0xFF6B4226),
         ),
       );
-      Navigator.pop(context);
+
+      // Form clear karva mate
+      _fullNameController.clear();
+      _emailController.clear();
+      _passwordController.clear();
+      _phoneController.clear();
+      _addressController.clear();
+      _pincodeController.clear();
+      setState(() {
+        _selectedImageBytes = null;
+        _base64Image = null;
+      });
+
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -215,45 +278,54 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               const SizedBox(height: 16),
 
-              // Profile Image Picker Circle
+              // Profile Image Preview Circle
               GestureDetector(
-                onTap: _pickImage,
-                child: Stack(
-                  alignment: Alignment.bottomRight,
-                  children: [
-                    CircleAvatar(
-                      radius: 45,
-                      backgroundColor: Colors.white,
-                      backgroundImage: _selectedImage != null
-                          ? FileImage(_selectedImage!)
-                          : null,
-                      child: _selectedImage == null
-                          ? const Icon(
-                              Icons.person,
-                              size: 48,
-                              color: Color(0xFF6B4226),
-                            )
-                          : null,
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF6B4226),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.camera_alt,
-                        color: Colors.white,
-                        size: 16,
-                      ),
-                    ),
-                  ],
+                onTap: _showImagePickerOptions,
+                child: CircleAvatar(
+                  radius: 48,
+                  backgroundColor: Colors.white,
+                  backgroundImage: _selectedImageBytes != null
+                      ? MemoryImage(_selectedImageBytes!)
+                      : null,
+                  child: _selectedImageBytes == null
+                      ? const Icon(
+                          Icons.person,
+                          size: 50,
+                          color: Color(0xFF6B4226),
+                        )
+                      : null,
                 ),
               ),
-              const SizedBox(height: 6),
-              const Text(
-                'Tap to upload profile photo',
-                style: TextStyle(fontSize: 12, color: Colors.black54),
+              const SizedBox(height: 10),
+
+              // Profile Picture Upload Button
+              OutlinedButton.icon(
+                onPressed: _showImagePickerOptions,
+                icon: const Icon(
+                  Icons.add_a_photo,
+                  size: 18,
+                  color: Color(0xFF6B4226),
+                ),
+                label: Text(
+                  _selectedImageBytes == null
+                      ? 'Add Profile Picture'
+                      : 'Change Profile Picture',
+                  style: const TextStyle(
+                    color: Color(0xFF6B4226),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFF6B4226)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                ),
               ),
               const SizedBox(height: 18),
 
