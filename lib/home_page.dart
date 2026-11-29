@@ -18,23 +18,23 @@ class _HomePageState extends State<HomePage> {
   // HERO BANNERS
   // ============================================================
 
-final List> _heroBanners = [
-    {
-      'title': 'Elegance In\nEvery Bloom.',
-      'subtitle': 'Premium flower teas for your soul.',
-      'image': 'assets/home1.png',
-    },
-    {
-      'title': 'The Purest\nBlends.',
-      'subtitle': 'Sourced from the finest gardens.',
-      'image': 'assets/home2.png',
-    },
-    {
-      'title': 'Find Your\nPerfect Brew.',
-      'subtitle': 'Freshly prepared tea for you.',
-      'image': 'assets/home3.png',
-    },
-  ];
+      final List> _heroBanners = [
+          {
+            'title': 'Elegance In\nEvery Bloom.',
+            'subtitle': 'Premium flower teas for your soul.',
+            'image': 'assets/home1.png',
+          },
+          {
+            'title': 'The Purest\nBlends.',
+            'subtitle': 'Sourced from the finest gardens.',
+            'image': 'assets/home2.png',
+          },
+          {
+            'title': 'Find Your\nPerfect Brew.',
+            'subtitle': 'Freshly prepared tea for you.',
+            'image': 'assets/home3.png',
+          },
+        ];
 
   // ============================================================
   // CATEGORIES DATA
