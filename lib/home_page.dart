@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'shop_page.dart';
 
 class HomePage extends StatefulWidget {
   final String userName;
@@ -15,7 +14,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
-  int _selectedTabIndex = 0;
   late String _displayName;
 
   // ============================================================
@@ -57,7 +55,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  // Firebase 'Register' collection mathi user nu full_name fetch karva mate
   Future<void> _fetchLoggedInUserName() async {
     try {
       QuerySnapshot querySnapshot;
@@ -98,166 +95,11 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF3E2C3),
-      extendBody: true,
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          color: Color(0xFFF3E2C3),
-          image: DecorationImage(
-            image: AssetImage('assets/background.png'),
-            fit: BoxFit.cover,
-          ),
-        ),
-        child: SafeArea(bottom: false, child: _buildSelectedBody()),
-      ),
-      bottomNavigationBar: _buildFloatingFooter(),
-    );
-  }
-
-  // Selected Tab mujab screen content switch thase
-  Widget _buildSelectedBody() {
-    switch (_selectedTabIndex) {
-      case 0:
-        return _buildHomeContent();
-      case 1:
-        return const Padding(
-          padding: EdgeInsets.only(bottom: 85),
-          child: ShopPage(),
-        );
-      case 2:
-        return const Center(
-          child: Text(
-            'My Orders',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF2B1B12),
-            ),
-          ),
-        );
-      case 3:
-        return Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const CircleAvatar(
-                radius: 36,
-                backgroundColor: Color(0xFF3C2415),
-                child: Icon(Icons.person, size: 38, color: Colors.white),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _displayName,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF2B1B12),
-                ),
-              ),
-              if (widget.userEmail != null && widget.userEmail!.isNotEmpty)
-                Text(
-                  widget.userEmail!,
-                  style: const TextStyle(fontSize: 13, color: Colors.brown),
-                ),
-            ],
-          ),
-        );
-      default:
-        return _buildHomeContent();
-    }
-  }
-
-  // ============================================================
-  // FLOATING PILL-SHAPED BOTTOM NAVIGATION FOOTER
-  // ============================================================
-  Widget _buildFloatingFooter() {
-    return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.10),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildFooterItem(
-              index: 0,
-              icon: Icons.home_rounded,
-              outlinedIcon: Icons.home_outlined,
-              label: 'Home',
-            ),
-            _buildFooterItem(
-              index: 1,
-              icon: Icons.shopping_bag_rounded,
-              outlinedIcon: Icons.shopping_bag_outlined,
-              label: 'Shop',
-            ),
-            _buildFooterItem(
-              index: 2,
-              icon: Icons.receipt_long_rounded,
-              outlinedIcon: Icons.receipt_long_outlined,
-              label: 'My Orders',
-            ),
-            _buildFooterItem(
-              index: 3,
-              icon: Icons.person_rounded,
-              outlinedIcon: Icons.person_outline_rounded,
-              label: 'Profile',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFooterItem({
-    required int index,
-    required IconData icon,
-    required IconData outlinedIcon,
-    required String label,
-  }) {
-    final bool isSelected = _selectedTabIndex == index;
-    const Color activeColor = Color(0xFF2B1B12);
-    const Color inactiveColor = Color(0xFF9E9E9E);
-
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedTabIndex = index;
-        });
-      },
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              isSelected ? icon : outlinedIcon,
-              size: 24,
-              color: isSelected ? activeColor : inactiveColor,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? activeColor : inactiveColor,
-              ),
-            ),
-          ],
-        ),
+        color: const Color(0xFFF3E2C3),
+        child: SafeArea(bottom: false, child: _buildHomeContent()),
       ),
     );
   }
@@ -268,11 +110,10 @@ class _HomePageState extends State<HomePage> {
   Widget _buildHomeContent() {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 100),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // CENTERED WELCOME + USER NAME HEADER
           const SizedBox(height: 6),
           Center(
             child: Text(
