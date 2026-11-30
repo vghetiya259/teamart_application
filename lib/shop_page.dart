@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ShopPage extends StatefulWidget {
-  const ShopPage({super.key});
+  final String? userEmail;
+
+  const ShopPage({super.key, this.userEmail});
 
   @override
   State<ShopPage> createState() => _ShopPageState();
@@ -38,6 +40,91 @@ class _ShopPageState extends State<ShopPage> {
         _itemQuantities[docId] = current - 1;
       }
     });
+  }
+
+  // Price string (jem ke "₹ 150 / 1kg" ke "150") mathi numeric price kadhva mate
+  double _parseNumericPrice(String rawPrice) {
+    final match = RegExp(r'(\d+(\.\d+)?)').firstMatch(rawPrice);
+    if (match != null) {
+      return double.tryParse(match.group(0)!) ?? 0.0;
+    }
+    return 0.0;
+  }
+
+  // Firebase 'cart' collection ma product store/update karva mate
+  Future<void> _addToCart({
+    required String productId,
+    required String title,
+    required String sub,
+    required String rawPrice,
+    required String imageBase64,
+    required int quantity,
+  }) async {
+    try {
+      final String userEmail =
+          (widget.userEmail != null && widget.userEmail!.isNotEmpty)
+          ? widget.userEmail!
+          : 'guest@teamart.com';
+
+      final double unitPrice = _parseNumericPrice(rawPrice);
+      final CollectionReference cartRef = FirebaseFirestore.instance.collection(
+        'cart',
+      );
+
+      // Check karo ke aa user na cart ma aa product pehla thi che ke nahi
+      final QuerySnapshot existing = await cartRef
+          .where('user_email', isEqualTo: userEmail)
+          .where('product_id', isEqualTo: productId)
+          .limit(1)
+          .get();
+
+      if (existing.docs.isNotEmpty) {
+        // Jo product pehla thi cart ma hoy to quantity ane total_price update karo
+        final doc = existing.docs.first;
+        final data = doc.data() as Map<String, dynamic>;
+        final int oldQty = (data['quantity'] is int)
+            ? data['quantity']
+            : int.tryParse(data['quantity']?.toString() ?? '0') ?? 0;
+        final int newQty = oldQty + quantity;
+
+        await cartRef.doc(doc.id).update({
+          'quantity': newQty,
+          'total_price': unitPrice * newQty,
+          'added_at': FieldValue.serverTimestamp(),
+        });
+      } else {
+        // Navo product 'cart' collection ma add karo
+        await cartRef.add({
+          'user_email': userEmail,
+          'product_id': productId,
+          'name': title,
+          'description': sub,
+          'price': unitPrice,
+          'price_label': rawPrice,
+          'quantity': quantity,
+          'total_price': unitPrice * quantity,
+          'image': imageBase64,
+          'added_at': FieldValue.serverTimestamp(),
+        });
+      }
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$title (x$quantity) added to cart!'),
+          duration: const Duration(seconds: 1),
+          backgroundColor: const Color(0xFF3C2415),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to add to cart: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   @override
@@ -248,7 +335,7 @@ class _ShopPageState extends State<ShopPage> {
           ),
           const SizedBox(height: 6),
 
-          // [ -  1  + ] Quantity Box + [ Add ] Button Row (Matching Screenshot)
+          // [ -  1  + ] Quantity Box + [ Add ] Button Row
           Row(
             children: [
               // White Rounded Quantity Stepper Box
@@ -314,21 +401,20 @@ class _ShopPageState extends State<ShopPage> {
               ),
               const SizedBox(width: 6),
 
-              // Dark Add Button
+              // Dark Add Button -> Stores data in Firestore 'cart' collection
               Expanded(
                 flex: 4,
                 child: SizedBox(
                   height: 28,
                   child: ElevatedButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('$title (x$quantity) added to cart!'),
-                          duration: const Duration(seconds: 1),
-                          backgroundColor: const Color(0xFF3C2415),
-                        ),
-                      );
-                    },
+                    onPressed: () => _addToCart(
+                      productId: docId,
+                      title: title,
+                      sub: sub,
+                      rawPrice: price,
+                      imageBase64: imageBase64,
+                      quantity: quantity,
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF3C2415),
                       foregroundColor: Colors.white,

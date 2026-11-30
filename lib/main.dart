@@ -82,8 +82,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     final List<Widget> pages = [
       HomePage(userName: widget.userName, userEmail: widget.userEmail),
-      const ShopPage(),
-      const OrderPage(),
+      ShopPage(userEmail: widget.userEmail),
+      OrderPage(userEmail: widget.userEmail ?? 'guest@teamart.com'),
       ProfilePage(userEmail: widget.userEmail),
     ];
 
