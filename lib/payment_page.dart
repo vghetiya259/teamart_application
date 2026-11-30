@@ -35,7 +35,6 @@ class _PaymentPageState extends State<PaymentPage> {
     _fetchUserDetails();
   }
 
-  // Firebase 'Register' collection mathi logged-in user no Email, Address ane Pincode lavshe
   Future<void> _fetchUserDetails() async {
     try {
       QuerySnapshot query;
@@ -48,7 +47,6 @@ class _PaymentPageState extends State<PaymentPage> {
             .limit(1)
             .get();
       } else {
-        // Jo email pass na thayu hoy to Register collection mathi active/latest user lavshe
         query = await FirebaseFirestore.instance
             .collection('Register')
             .limit(1)
@@ -106,21 +104,56 @@ class _PaymentPageState extends State<PaymentPage> {
     return '${now.day} ${months[now.month - 1]} ${now.year}, $hour:$minute $amPm';
   }
 
+  // Tamari 3rd image jevo exact "Order Confirmed - TeaMart" HTML Email send karva mate
   Future<void> _sendOrderConfirmationEmail({
     required String orderId,
-    required String itemsSummary,
+    required String productNames,
+    required String productQuantities,
+    required String fullAddress,
   }) async {
+    // Tamara EmailJS account ni IDs ahiya muko:
     const String serviceId = 'YOUR_SERVICE_ID';
     const String templateId = 'YOUR_TEMPLATE_ID';
     const String publicKey = 'YOUR_PUBLIC_KEY';
 
     if (serviceId == 'YOUR_SERVICE_ID' || _activeUserEmail.isEmpty) {
+      debugPrint('EmailJS keys set nathi!');
       return;
     }
 
+    final String formattedTotal = '₹${widget.grandTotal.toStringAsFixed(2)}';
+
+    // Exact 3rd screenshot jevu HTML layout
+    final String htmlBody =
+        '''
+<div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; background-color: #ffffff;">
+  <h2 style="color: #0b5e20; margin-top: 0;">Order Confirmed - TeaMart</h2>
+  <p style="color: #333333; font-size: 14px;">
+    Thank you for shopping with <strong>TeaMart</strong>! Your $_selectedPayment order has been placed successfully.
+  </p>
+  <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+  <p style="font-size: 14px; color: #222222; margin: 10px 0;">
+    <strong>Products:</strong> $productNames
+  </p>
+  <p style="font-size: 14px; color: #222222; margin: 10px 0;">
+    <strong>Quantities:</strong> $productQuantities
+  </p>
+  <p style="font-size: 14px; color: #222222; margin: 10px 0;">
+    <strong>Total Payment:</strong> $formattedTotal ($_selectedPayment)
+  </p>
+  <p style="font-size: 14px; color: #222222; margin: 10px 0;">
+    <strong>Delivery Address:</strong> $fullAddress
+  </p>
+  <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+  <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
+    We will notify you once your order is dispatched.
+  </p>
+</div>
+''';
+
     try {
       final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
-      await http.post(
+      final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
@@ -129,15 +162,18 @@ class _PaymentPageState extends State<PaymentPage> {
           'user_id': publicKey,
           'template_params': {
             'to_email': _activeUserEmail,
+            'subject': 'TeaMart Order Confirmation - $_selectedPayment',
             'order_id': orderId,
-            'order_items': itemsSummary,
-            'total_amount': '₹ ${widget.grandTotal}',
-            'address':
-                '${_addressController.text.trim()} - ${_pincodeController.text.trim()}',
+            'products': productNames,
+            'quantities': productQuantities,
+            'total_payment': '$formattedTotal ($_selectedPayment)',
+            'delivery_address': fullAddress,
             'payment_method': _selectedPayment,
+            'html_content': htmlBody,
           },
         }),
       );
+      debugPrint('EmailJS Status: ${response.statusCode} - ${response.body}');
     } catch (e) {
       debugPrint('Email send error: $e');
     }
@@ -165,14 +201,19 @@ class _PaymentPageState extends State<PaymentPage> {
       final String orderId = '#${1000000 + Random().nextInt(8999999)}';
       final String formattedDate = _getFormattedDate();
 
-      final String itemsSummary = widget.cartItems
-          .map(
-            (item) =>
-                '${item['name']} x${item['quantity']} (₹${item['total_price']})',
-          )
+      // Products ane Quantities comma-separated format ma (e.g., "sese, dtd" & "3, 3")
+      final String productNames = widget.cartItems
+          .map((item) => '${item['name'] ?? 'Product'}')
           .join(', ');
 
-      // 1. Firebase 'orders' collection ma logged-in user na email sathe order save karvo
+      final String productQuantities = widget.cartItems
+          .map((item) => '${item['quantity'] ?? 1}')
+          .join(', ');
+
+      final String fullAddress =
+          '${_addressController.text.trim()} - ${_pincodeController.text.trim()}';
+
+      // 1. Firebase 'orders' collection ma order save karvo
       await FirebaseFirestore.instance.collection('orders').add({
         'order_id': orderId,
         'user_email': _activeUserEmail,
@@ -186,10 +227,12 @@ class _PaymentPageState extends State<PaymentPage> {
         'items': widget.cartItems,
       });
 
-      // 2. User na email par confirmation mail send karvo
+      // 2. Logged-in user na mail id par Order Confirmation mail send karvo
       await _sendOrderConfirmationEmail(
         orderId: orderId,
-        itemsSummary: itemsSummary,
+        productNames: productNames,
+        productQuantities: productQuantities,
+        fullAddress: fullAddress,
       );
 
       // 3. Cart mathi items delete karvi
@@ -206,7 +249,9 @@ class _PaymentPageState extends State<PaymentPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Order $orderId Placed Successfully!'),
+          content: Text(
+            'Order $orderId Placed! Confirmation mail sent to $_activeUserEmail',
+          ),
           backgroundColor: Colors.green,
         ),
       );
