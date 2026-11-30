@@ -5,7 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'personal_info_page.dart';
 import 'address_page.dart';
 import 'payment_methods_page.dart';
-import 'login_page.dart';
+//import 'login_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final String? userEmail;
@@ -230,13 +230,13 @@ class _ProfilePageState extends State<ProfilePage> {
                             backgroundColor: Color(0xFF4A2E2B),
                           ),
                         );
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const LoginPage(),
-                          ),
-                          (route) => false,
-                        );
+                        // Navigator.pushAndRemoveUntil(
+                        //   context,
+                        //   MaterialPageRoute(
+                        //     builder: (context) => const LoginPage(),
+                        //   ),
+                        //   (route) => false,
+                        // );
                       },
                     ),
                   ],
