@@ -1,8 +1,6 @@
-import 'dart:convert';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
 class PaymentPage extends StatefulWidget {
   final String userEmail;
@@ -104,81 +102,6 @@ class _PaymentPageState extends State<PaymentPage> {
     return '${now.day} ${months[now.month - 1]} ${now.year}, $hour:$minute $amPm';
   }
 
-  // Tamari 3rd image jevo exact "Order Confirmed - TeaMart" HTML Email send karva mate
-  Future<void> _sendOrderConfirmationEmail({
-    required String orderId,
-    required String productNames,
-    required String productQuantities,
-    required String fullAddress,
-  }) async {
-    // Tamara EmailJS account ni IDs ahiya muko:
-    const String serviceId = 'YOUR_SERVICE_ID';
-    const String templateId = 'YOUR_TEMPLATE_ID';
-    const String publicKey = 'YOUR_PUBLIC_KEY';
-
-    if (serviceId == 'YOUR_SERVICE_ID' || _activeUserEmail.isEmpty) {
-      debugPrint('EmailJS keys set nathi!');
-      return;
-    }
-
-    final String formattedTotal = '₹${widget.grandTotal.toStringAsFixed(2)}';
-
-    // Exact 3rd screenshot jevu HTML layout
-    final String htmlBody =
-        '''
-<div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; background-color: #ffffff;">
-  <h2 style="color: #0b5e20; margin-top: 0;">Order Confirmed - TeaMart</h2>
-  <p style="color: #333333; font-size: 14px;">
-    Thank you for shopping with <strong>TeaMart</strong>! Your $_selectedPayment order has been placed successfully.
-  </p>
-  <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
-  <p style="font-size: 14px; color: #222222; margin: 10px 0;">
-    <strong>Products:</strong> $productNames
-  </p>
-  <p style="font-size: 14px; color: #222222; margin: 10px 0;">
-    <strong>Quantities:</strong> $productQuantities
-  </p>
-  <p style="font-size: 14px; color: #222222; margin: 10px 0;">
-    <strong>Total Payment:</strong> $formattedTotal ($_selectedPayment)
-  </p>
-  <p style="font-size: 14px; color: #222222; margin: 10px 0;">
-    <strong>Delivery Address:</strong> $fullAddress
-  </p>
-  <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
-  <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
-    We will notify you once your order is dispatched.
-  </p>
-</div>
-''';
-
-    try {
-      final url = Uri.parse('https://api.emailjs.com/api/v1.0/email/send');
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'service_id': serviceId,
-          'template_id': templateId,
-          'user_id': publicKey,
-          'template_params': {
-            'to_email': _activeUserEmail,
-            'subject': 'TeaMart Order Confirmation - $_selectedPayment',
-            'order_id': orderId,
-            'products': productNames,
-            'quantities': productQuantities,
-            'total_payment': '$formattedTotal ($_selectedPayment)',
-            'delivery_address': fullAddress,
-            'payment_method': _selectedPayment,
-            'html_content': htmlBody,
-          },
-        }),
-      );
-      debugPrint('EmailJS Status: ${response.statusCode} - ${response.body}');
-    } catch (e) {
-      debugPrint('Email send error: $e');
-    }
-  }
-
   Future<void> _proceedToPayment() async {
     if (_activeUserEmail.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -201,18 +124,6 @@ class _PaymentPageState extends State<PaymentPage> {
       final String orderId = '#${1000000 + Random().nextInt(8999999)}';
       final String formattedDate = _getFormattedDate();
 
-      // Products ane Quantities comma-separated format ma (e.g., "sese, dtd" & "3, 3")
-      final String productNames = widget.cartItems
-          .map((item) => '${item['name'] ?? 'Product'}')
-          .join(', ');
-
-      final String productQuantities = widget.cartItems
-          .map((item) => '${item['quantity'] ?? 1}')
-          .join(', ');
-
-      final String fullAddress =
-          '${_addressController.text.trim()} - ${_pincodeController.text.trim()}';
-
       // 1. Firebase 'orders' collection ma order save karvo
       await FirebaseFirestore.instance.collection('orders').add({
         'order_id': orderId,
@@ -227,15 +138,7 @@ class _PaymentPageState extends State<PaymentPage> {
         'items': widget.cartItems,
       });
 
-      // 2. Logged-in user na mail id par Order Confirmation mail send karvo
-      await _sendOrderConfirmationEmail(
-        orderId: orderId,
-        productNames: productNames,
-        productQuantities: productQuantities,
-        fullAddress: fullAddress,
-      );
-
-      // 3. Cart mathi items delete karvi
+      // 2. Cart mathi items delete karvi
       final cartSnapshot = await FirebaseFirestore.instance
           .collection('cart')
           .where('user_email', isEqualTo: widget.userEmail)
@@ -247,17 +150,66 @@ class _PaymentPageState extends State<PaymentPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Order $orderId Placed! Confirmation mail sent to $_activeUserEmail',
+      // 3. Order Successfully Popup Dialog show karvo
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: Colors.white,
+          title: const Column(
+            children: [
+              Icon(Icons.check_circle, color: Colors.green, size: 54),
+              SizedBox(height: 10),
+              Text(
+                'Order Successfully!',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF3C2415),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Tamaro order ($orderId) successfully place thai gayo che.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Colors.black87),
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx); // Popup close thashe
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF4A2E2B),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 30,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'OK',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
         ),
       );
 
-      Navigator.pop(context);
-      Navigator.pop(context);
+      if (!mounted) return;
+      Navigator.pop(context); // PaymentPage close
+      Navigator.pop(context); // CartPage close
     } catch (e) {
       ScaffoldMessenger.of(
         context,
@@ -552,4 +504,3 @@ class _PaymentPageState extends State<PaymentPage> {
     );
   }
 }
-
