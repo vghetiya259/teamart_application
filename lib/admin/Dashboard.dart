@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'app_drawer.dart';
 import 'order_page.dart';
 import 'admin_profile.dart';
@@ -257,7 +258,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 8),
 
-              // Table Container
+              // Table Container with Firebase Data
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -287,7 +288,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                           Expanded(
                             flex: 3,
-                            child: Text('Customer', style: _headerStyle),
+                            child: Text('Address', style: _headerStyle),
                           ),
                           Expanded(
                             flex: 2,
@@ -308,36 +309,93 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         ],
                       ),
                     ),
-                    _buildTableRow(
-                      '#1001',
-                      'Customer',
-                      '21/07/23',
-                      'Pending',
-                      '₹500',
-                      const Color(0xFF1976D2),
-                    ),
-                    _buildTableRow(
-                      '#1002',
-                      'Rishi',
-                      '21/07/23',
-                      'Shipped',
-                      '₹1,117',
-                      const Color(0xFF2E7D32),
-                    ),
-                    _buildTableRow(
-                      '#1003',
-                      'John',
-                      '21/07/23',
-                      'Shipped',
-                      '₹2,727',
-                      const Color(0xFF2E7D32),
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('orders')
+                          .orderBy('order_date', descending: true)
+                          .limit(3)
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: darkBrown,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
+                        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                          return const Padding(
+                            padding: EdgeInsets.all(14.0),
+                            child: Text(
+                              'No recent orders',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          );
+                        }
+
+                        final orders = snapshot.data!.docs;
+
+                        return Column(
+                          children: orders.map((doc) {
+                            final data = doc.data() as Map<String, dynamic>;
+                            final String orderId =
+                                data['order_id']?.toString() ?? '#N/A';
+                            final String address =
+                                data['address']?.toString() ?? 'Customer';
+                            final String rawDate =
+                                data['order_date_text']?.toString() ?? '';
+                            final String shortDate = rawDate.contains(',')
+                                ? rawDate.split(',')[0]
+                                : rawDate;
+                            final String status =
+                                data['status']?.toString() ?? 'Placed';
+                            final List<dynamic> itemsList =
+                                (data['items'] as List<dynamic>?) ?? [];
+
+                            num calculatedTotal = 0;
+                            for (var item in itemsList) {
+                              if (item is Map<String, dynamic>) {
+                                calculatedTotal +=
+                                    (item['total_price'] ?? 0) as num;
+                              }
+                            }
+
+                            final Color statusColor =
+                                status.toLowerCase() == 'pending'
+                                ? const Color(0xFF1976D2)
+                                : const Color(0xFF2E7D32);
+
+                            return _buildTableRow(
+                              orderId,
+                              address,
+                              shortDate,
+                              status,
+                              '₹$calculatedTotal',
+                              statusColor,
+                            );
+                          }).toList(),
+                        );
+                      },
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 18),
 
-              // View All Button
+              // View All Button -> Redirects to OrderPage
               SizedBox(
                 height: 32,
                 child: ElevatedButton(
@@ -439,6 +497,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             flex: 2,
             child: Text(
               id,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 9.5, color: Colors.black87),
             ),
           ),
@@ -446,6 +505,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             flex: 3,
             child: Text(
               customer,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 9.5, color: Colors.black87),
             ),
           ),
@@ -453,6 +513,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             flex: 2,
             child: Text(
               date,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 9.5, color: Colors.black87),
             ),
           ),
@@ -460,6 +521,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             flex: 2,
             child: Text(
               status,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 9.5,
                 color: statusColor,
@@ -472,6 +534,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Text(
               total,
               textAlign: TextAlign.right,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 9.5,
                 fontWeight: FontWeight.bold,

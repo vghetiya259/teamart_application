@@ -29,16 +29,31 @@ class _AddProductsPageState extends State<AddProductsPage> {
       final ImagePicker picker = ImagePicker();
       final XFile? image = await picker.pickImage(
         source: ImageSource.gallery,
-        maxWidth: 600,
-        maxHeight: 600,
-        imageQuality: 70,
+        maxWidth: 500,
+        maxHeight: 500,
+        imageQuality: 60,
       );
 
       if (image != null) {
         final Uint8List bytes = await image.readAsBytes();
+        final String encoded = base64Encode(bytes);
+
+        if (encoded.length > 1000000) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Image size is too large! Please pick a smaller image.',
+              ),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+
         setState(() {
           _selectedImageBytes = bytes;
-          _base64Image = base64Encode(bytes);
+          _base64Image = encoded;
         });
       }
     } catch (e) {
