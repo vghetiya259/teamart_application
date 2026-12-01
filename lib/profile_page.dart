@@ -7,7 +7,6 @@ import 'personal_info_page.dart';
 import 'address_page.dart';
 import 'payment_methods_page.dart';
 import 'login_page.dart';
-import 'home_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final String? userEmail;
@@ -133,14 +132,13 @@ class _ProfilePageState extends State<ProfilePage> {
 
     return Scaffold(
       backgroundColor: bgColor,
-      extendBody: true,
       body: isLoading
           ? const Center(child: CircularProgressIndicator(color: darkBrown))
           : SafeArea(
               bottom: false,
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(22, 18, 22, 105),
+                padding: const EdgeInsets.fromLTRB(22, 18, 22, 30),
                 child: Column(
                   children: [
                     // Header Title
@@ -296,7 +294,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       },
                     ),
 
-                    // Logout Option (Rewards & Points removed as requested)
+                    // Logout Option
                     _menuRow(
                       icon: Icons.logout_rounded,
                       title: 'Logout',
@@ -322,7 +320,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
             ),
-      bottomNavigationBar: _buildFloatingFooter(),
     );
   }
 
@@ -383,119 +380,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 size: 20,
                 color: Colors.black38,
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Floating Pill-Shaped Bottom Footer
-  Widget _buildFloatingFooter() {
-    return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(18, 0, 18, 14),
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(32),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.10),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _footerItem(
-              icon: Icons.home_outlined,
-              label: 'Home',
-              isActive: false,
-              onTap: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => HomePage(
-                      userName: name.isNotEmpty ? name : 'Guest',
-                      userEmail: email,
-                    ),
-                  ),
-                );
-              },
-            ),
-            _footerItem(
-              icon: Icons.shopping_bag_outlined,
-              label: 'Shop',
-              isActive: false,
-              onTap: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => HomePage(
-                      userName: name.isNotEmpty ? name : 'Guest',
-                      userEmail: email,
-                    ),
-                  ),
-                );
-              },
-            ),
-            _footerItem(
-              icon: Icons.receipt_long_outlined,
-              label: 'My Orders',
-              isActive: false,
-              onTap: () {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => HomePage(
-                      userName: name.isNotEmpty ? name : 'Guest',
-                      userEmail: email,
-                    ),
-                  ),
-                );
-              },
-            ),
-            _footerItem(
-              icon: Icons.person_rounded,
-              label: 'Profile',
-              isActive: true,
-              onTap: () {},
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _footerItem({
-    required IconData icon,
-    required String label,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    const Color activeColor = Color(0xFF2B1B12);
-    const Color inactiveColor = Color(0xFF9E9E9E);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 24, color: isActive ? activeColor : inactiveColor),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-                color: isActive ? activeColor : inactiveColor,
-              ),
-            ),
           ],
         ),
       ),
